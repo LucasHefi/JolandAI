@@ -1,0 +1,109 @@
+/* @vitest-environment jsdom */
+import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App';
+import { submitLead } from './leadApi';
+
+vi.mock('./leadApi', async () => {
+  const actual = await vi.importActual<typeof import('./leadApi')>('./leadApi');
+  return { ...actual, submitLead: vi.fn() };
+});
+
+const mockedSubmitLead = vi.mocked(submitLead);
+
+describe('landing request flow', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    mockedSubmitLead.mockReset();
+    vi.spyOn(HTMLInputElement.prototype, 'focus');
+    flushSync(() => root.render(<App />));
+  });
+
+  afterEach(() => {
+    flushSync(() => root.unmount());
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  function input(id: string, value: string) {
+    const element = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
+    if (!element) throw new Error(`Missing #${id}`);
+    flushSync(() => {
+      const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      const valueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+      valueSetter?.call(element, value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return element;
+  }
+
+  function submit() {
+    const form = container.querySelector('form');
+    if (!form) throw new Error('Missing form');
+    flushSync(() => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  }
+
+  it('blocks an empty request with an actionable alert', () => {
+    submit();
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Napište prosím');
+    expect(container.querySelector('#request')).not.toBeNull();
+  });
+
+  it('opens the contact step and deterministically focuses email for a valid request', () => {
+    input('request', 'Automatizace poptávek');
+    submit();
+    expect(container.querySelector('#email')).not.toBeNull();
+    expect(container.querySelector('label[for="email"]')?.textContent).toContain('napsat');
+    expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
+  });
+
+  it('blocks contact submission when email or consent is missing', () => {
+    input('request', 'Automatizace');
+    submit();
+    input('email', 'a@b.cz');
+    submit();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('souhlas');
+    expect(mockedSubmitLead).not.toHaveBeenCalled();
+  });
+
+  it('blocks a non-empty invalid email before calling submitLead', () => {
+    input('request', 'Automatizace');
+    submit();
+    input('email', 'not-an-email');
+    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (!checkbox) throw new Error('Missing consent');
+    flushSync(() => checkbox.click());
+    submit();
+    expect(mockedSubmitLead).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('platný e-mail');
+  });
+
+  it.each([
+    ['network failure', new Error('unavailable')],
+    ['malformed response', new Error('malformed')],
+  ])('preserves input and reports honest state after %s', async (_name, failure) => {
+    mockedSubmitLead.mockRejectedValueOnce(failure);
+    input('request', 'Důležitý požadavek');
+    submit();
+    input('email', 'a@b.cz');
+    flushSync(() => {
+      const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      if (!checkbox) throw new Error('Missing consent');
+      checkbox.click();
+    });
+    submit();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(container.querySelector('#request')).toBeNull();
+    expect(container.querySelector<HTMLInputElement>('#email')?.value).toBe('a@b.cz');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('nepodařilo potvrdit');
+    expect(container.textContent).not.toContain('Děkujeme za důvěru.');
+  });
+});
