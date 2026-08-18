@@ -7,7 +7,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "build:apache": "vite build --mode apache"
+    "build:apache": "vite build --mode apache && node scripts/prepare-apache.mjs"
   },
   "dependencies": {
     "react": "^19.1.1",

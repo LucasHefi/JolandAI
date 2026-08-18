@@ -1,0 +1,4 @@
+Options -MultiViews
+RewriteEngine On
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^api/lead/?$ api/lead.php [END]

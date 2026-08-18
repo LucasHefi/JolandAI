@@ -1,0 +1,13 @@
+{
+  "name": "jolandai/lead-adapter",
+  "description": "Private lead intake adapter for JolandAI.",
+  "license": "proprietary",
+  "type": "project",
+  "require": {
+    "php": ">=8.4",
+    "phpmailer/phpmailer": "^6.9"
+  },
+  "autoload": {
+    "files": ["api/src/Lead.php"]
+  }
+}
