@@ -20,6 +20,33 @@ const narrativeStages: NarrativeStage[] = [
   { title: 'Směr: dark factory / Plná autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Vzdálený směr pro bezpečně řízené systémy; nejde o tvrzení, že je dnes JolandAI v produkci.', tone: 'future' },
 ];
 
+const meshNodePositions = [
+  { x: 66, y: 38 },
+  { x: 288, y: 120 },
+  { x: 108, y: 198 },
+  { x: 324, y: 280 },
+  { x: 164, y: 358 },
+  { x: 290, y: 438 },
+  { x: 220, y: 520 },
+] as const;
+
+const meshCellPolygons = [
+  '18,24 66,38 150,18 128,96 52,88',
+  '150,18 238,42 288,120 180,134 128,96',
+  '238,42 406,24 350,104 288,120',
+  '52,88 128,96 108,198 20,176',
+  '128,96 180,134 108,198 216,228 258,150',
+  '288,120 350,104 392,194 324,280 216,228',
+  '20,176 108,198 96,300 8,270',
+  '108,198 216,228 164,358 96,300',
+] as const;
+
+const meshSignalPaths = [
+  'M66 38C142 66 222 92 288 120',
+  'M108 198C174 232 258 248 324 280',
+  'M164 358C214 382 268 414 290 438',
+] as const;
+
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -199,7 +226,23 @@ export default function App() {
           <div className="timeline-heading timeline-spotlight"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-active-count" aria-live="polite">STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p></div>
           <div className="timeline-stage-wrap">
             <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
-            <svg ref={networkRef} className="timeline-network" aria-hidden="true" viewBox="0 0 420 560" focusable="false"><path d="M30 80C140 20 170 180 280 130S320 280 390 250M25 410c100-100 150 70 250-10s90 90 125 100" /><path d="M90 25v510M300 55v460" /><circle cx="90" cy="25" r="6" /><circle cx="280" cy="130" r="7" /><circle cx="300" cy="360" r="6" /><circle cx="390" cy="500" r="7" /></svg>
+            <svg ref={networkRef} className="timeline-network" aria-hidden="true" focusable="false" data-active-stage={activeStage} viewBox="0 0 420 560" preserveAspectRatio="none">
+              <g className="mesh-layer mesh-cells">
+                {meshCellPolygons.map((points, index) => <polygon key={`cell-${index}`} className="mesh-cell" points={points} />)}
+              </g>
+              <g className="mesh-layer mesh-edges">
+                <path className="mesh-edge" d="M66 38L288 120L108 198L324 280L164 358L290 438L220 520" />
+                <path className="mesh-edge" d="M18 24L128 96L180 134L216 228L258 150L350 104L392 194L324 280" />
+                <path className="mesh-edge" d="M20 176L96 300L164 358L220 520" />
+                <path className="mesh-edge" d="M238 42L288 120L392 194L290 438" />
+              </g>
+              <g className="mesh-layer mesh-signals">
+                {meshSignalPaths.map((path, index) => <path key={`signal-${index}`} className={`mesh-signal mesh-signal-${index + 1}`} data-stage={activeStage} data-active={index === 0 ? 'true' : 'false'} d={path} />)}
+              </g>
+              <g className="mesh-layer mesh-nodes">
+                {meshNodePositions.map((position, index) => <g key={`node-${index}`} className="mesh-node" data-stage={index} data-active={index === activeStage ? 'true' : 'false'}><circle className="mesh-node-halo" cx={position.x} cy={position.y} r="13" /><circle className="mesh-node-core" cx={position.x} cy={position.y} r="4.5" /></g>)}
+              </g>
+            </svg>
             <ol className="timeline-list">
               {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} aria-current={index === activeStage ? 'step' : undefined}><span className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><span className="timeline-marker">{stage.marker || 'TECHNOLOGIE'}</span><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
             </ol>

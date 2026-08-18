@@ -5,6 +5,8 @@
   --coral: #e05252;
   --coral-strong: #c83e48;
   --blue: #9adcf2;
+  --mesh-blue: #b8e5ed;
+  --mesh-teal: #6aaead;
   --text: #f1f5f4;
   --secondary: #aab8b7;
   --muted: #82918f;
@@ -199,9 +201,31 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline-heading > p:not(.timeline-active-count) { max-width: 310px; color: var(--secondary); line-height: 1.6; }
 .timeline-active-count { margin-top: 28px; color: var(--coral); font-size: .65rem; font-weight: 750; letter-spacing: .14em; }
 .timeline-stage-wrap { position: relative; isolation: isolate; min-width: 0; }
-.timeline-network { position: absolute; z-index: 0; inset: 0 -8% 0 auto; width: 82%; height: 100%; overflow: visible; opacity: .14; pointer-events: none; transform: translate3d(0, var(--network-shift, 0px), 0); }
-.timeline-network path { fill: none; stroke: var(--blue); stroke-width: 1.5; }
-.timeline-network circle { fill: var(--coral); }
+.timeline-network { position: absolute; z-index: 0; inset: 0 -8% 0 auto; width: 82%; height: 100%; overflow: visible; opacity: .3; pointer-events: none; transform: translate3d(0, clamp(-18px, var(--network-shift, 0px), 18px), 0); transform-origin: center; }
+.timeline-network .mesh-layer { transform-box: fill-box; transform-origin: center; }
+.timeline-network .mesh-cells { fill: var(--mesh-teal); opacity: .48; animation: mesh-cell-breathe 18s ease-in-out infinite; }
+.timeline-network .mesh-cell { stroke: var(--mesh-blue); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.timeline-network .mesh-edges { fill: none; opacity: .52; }
+.timeline-network .mesh-edge { stroke: var(--mesh-blue); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.timeline-network .mesh-signals { fill: none; opacity: .72; }
+.timeline-network .mesh-signal { stroke: var(--mesh-blue); stroke-width: 1.5; stroke-dasharray: 2 13; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: mesh-signal-travel 12s linear infinite; }
+.timeline-network .mesh-signal-2 { stroke: var(--mesh-teal); animation-delay: -4s; }
+.timeline-network .mesh-signal-3 { animation-delay: -8s; }
+.timeline-network .mesh-signal[data-active="true"] { stroke: var(--coral); stroke-width: 2.2; opacity: 1; }
+.timeline-network .mesh-nodes { fill: none; }
+.timeline-network .mesh-node-halo { fill: var(--background); stroke: var(--mesh-teal); stroke-width: 1; opacity: .58; vector-effect: non-scaling-stroke; transition: stroke .35s ease, opacity .35s ease; }
+.timeline-network .mesh-node-core { fill: var(--mesh-blue); opacity: .82; transition: fill .35s ease, opacity .35s ease; }
+.timeline-network .mesh-node[data-active="true"] .mesh-node-halo { stroke: var(--coral); opacity: .95; }
+.timeline-network .mesh-node[data-active="true"] .mesh-node-core { fill: var(--coral); opacity: 1; }
+
+@keyframes mesh-cell-breathe {
+  0%, 100% { opacity: .38; transform: scale(1); }
+  50% { opacity: .56; transform: scale(1.008); }
+}
+
+@keyframes mesh-signal-travel {
+  to { stroke-dashoffset: -45; }
+}
 .timeline-progress-rail { position: absolute; z-index: 2; top: 0; bottom: 0; left: 16px; width: 2px; background: rgb(154 220 242 / 18%); pointer-events: none; }
 .timeline-progress { display: block; width: 100%; height: var(--timeline-progress, 0%); background: var(--coral); transform-origin: top; }
 .timeline-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -225,7 +249,7 @@ footer { color: var(--muted); margin-top: 30px; font-size: .65rem; }
   .timeline { grid-template-columns: 1fr; gap: 35px; margin-top: 75px; }
   .timeline-spotlight { position: static; }
   .timeline-stage { min-height: 0; }
-  .timeline-network { inset: 0 -5% 0 auto; width: 75%; }
+  .timeline-network { inset: 0 -2% 0 auto; width: 72%; }
   .timeline-progress-rail { left: 12px; }
 }
 
@@ -243,5 +267,7 @@ footer { color: var(--muted); margin-top: 30px; font-size: .65rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
-  .timeline-network { transform: none !important; }
+  .timeline-network,
+  .timeline-network * { animation: none !important; transform: none !important; transition: none !important; }
+  .timeline-network { --network-shift: 0px; transform: none !important; }
 }
