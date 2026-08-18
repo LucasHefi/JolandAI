@@ -63,8 +63,8 @@ export default function App() {
 
   return (
     <main className="page-shell">
-      <div className="orb orb-cyan" aria-hidden="true" />
-      <div className="orb orb-lime" aria-hidden="true" />
+      <div className="orb orb-blue" aria-hidden="true" />
+      <div className="orb orb-coral" aria-hidden="true" />
       <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="/">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
