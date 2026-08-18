@@ -15,11 +15,36 @@ export default function App() {
   const [details, setDetails] = useState('');
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState('');
+  const [contactOpen, setContactOpen] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const contactTriggerRef = useRef<HTMLButtonElement>(null);
+  const contactPanelRef = useRef<HTMLElement>(null);
+  const contactWasOpenRef = useRef(false);
 
   useEffect(() => {
     if (step === 'details') emailInputRef.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (contactOpen) {
+      contactWasOpenRef.current = true;
+      contactPanelRef.current?.querySelector<HTMLElement>('a')?.focus();
+    } else if (contactWasOpenRef.current) {
+      contactWasOpenRef.current = false;
+      contactTriggerRef.current?.focus();
+    }
+  }, [contactOpen]);
+
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && contactOpen) {
+        event.preventDefault();
+        setContactOpen(false);
+      }
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [contactOpen]);
 
   function continueToContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,7 +90,7 @@ export default function App() {
     <main className="page-shell">
       <div className="orb orb-blue" aria-hidden="true" />
       <div className="orb orb-coral" aria-hidden="true" />
-      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="/">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span></nav>
+      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="/">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
         <div className="form-card"><div className="card-top"><span className="status-dot" /> <span>ZAČNĚME KONKRÉTNĚ</span><span className="step-label">{contactStep ? '02 / 02' : '01 / 02'}</span></div>

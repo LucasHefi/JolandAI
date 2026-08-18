@@ -57,6 +57,25 @@ describe('landing request flow', () => {
     expect(container.querySelector('#request')).not.toBeNull();
   });
 
+  it('opens the public contact panel and returns focus after Escape', () => {
+    const trigger = container.querySelector<HTMLButtonElement>('.contact-trigger');
+    const panel = container.querySelector<HTMLElement>('#public-contact-panel');
+    if (!trigger || !panel) throw new Error('Missing contact menu');
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBe(true);
+    flushSync(() => trigger.click());
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+    expect(panel.querySelector('a[href="tel:+420725746767"]')).not.toBeNull();
+    expect(panel.querySelector('a[href="mailto:l.hefner@mediamaker.cz"]')).not.toBeNull();
+    expect(panel.querySelector('a[href="https://bucifalek.cz"]')).not.toBeNull();
+
+    flushSync(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('opens the contact step and deterministically focuses email for a valid request', () => {
     input('request', 'Automatizace poptávek');
     submit();
