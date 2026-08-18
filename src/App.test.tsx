@@ -84,15 +84,18 @@ describe('landing request flow', () => {
     expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
   });
 
-  it('renders the stable AI development timeline with its current and future markers', () => {
+  it('renders the interactive seven-stage AI narrative with current and future markers', () => {
     const timeline = container.querySelector<HTMLElement>('.timeline');
-    expect(timeline?.querySelector('h2')?.textContent).toContain('Od pravidel k agentům');
+    expect(timeline?.querySelector('h2')?.textContent).toContain('Od asistence k řízené autonomii');
     expect(timeline?.querySelectorAll('ol > li')).toHaveLength(7);
-    for (const label of ['Pravidla', 'Modely', 'Nástroje', 'Agenti', 'Orchestrace', 'Dnes', 'Směr: dark factory']) {
-      expect(timeline?.textContent).toContain(label);
-    }
-    expect(timeline?.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Dnes');
-    expect(timeline?.querySelector('.timeline-future h3')?.textContent).toBe('Směr: dark factory');
+    expect([...timeline!.querySelectorAll('ol > li h3')].map((heading) => heading.textContent)).toEqual(['ChatGPT v prohlížeči', 'Nástroje v IDE', 'CLI agenti', 'Ovládání přes mobil', 'Orchestrace pod dohledem', 'Řízená autonomie', 'Směr: dark factory / Plná autonomie']);
+    expect(timeline?.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline?.textContent).toContain('DNES / SOUČASNÁ ÚROVEŇ');
+    expect(timeline?.textContent).toContain('BUDOUCÍ SMĚR');
+    expect(timeline?.textContent).toContain('oprávněními, auditem a eskalací');
+    expect(timeline?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(timeline?.querySelector('.timeline-progress-rail .timeline-progress')).not.toBeNull();
+    expect(timeline?.querySelector('.timeline-spotlight')).not.toBeNull();
   });
 
   it('blocks contact submission when email or consent is missing', () => {
