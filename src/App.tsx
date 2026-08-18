@@ -3,6 +3,23 @@ import { LeadPayload, submitLead } from './leadApi';
 
 type Step = 'idle' | 'details' | 'submitting' | 'sent' | 'unavailable' | 'error';
 
+type NarrativeStage = {
+  title: string;
+  marker?: string;
+  description: string;
+  tone: 'current' | 'future' | 'technology';
+};
+
+const narrativeStages: NarrativeStage[] = [
+  { title: 'ChatGPT v prohlížeči', description: 'AI pomáhá s textem, otázkami a prvními nápady přímo v prohlížeči.', tone: 'technology' },
+  { title: 'Nástroje v IDE', description: 'VS Code a pluginy přinášejí AI blíž ke kódu, souborům a každodenní práci.', tone: 'technology' },
+  { title: 'CLI agenti', description: 'Agenti v příkazové řádce umí plánovat kroky a pracovat s nástroji v jasně daném kontextu.', tone: 'technology' },
+  { title: 'Ovládání přes mobil', marker: 'DNES / SOUČASNÁ ÚROVEŇ', description: 'Lidé agenty sledují, řídí a schvalují jejich kroky — i když nejsou u počítače.', tone: 'current' },
+  { title: 'Orchestrace pod dohledem', description: 'Více agentů spolupracuje v rolích; člověk nastavuje hranice a potvrzuje důležité výjimky.', tone: 'current' },
+  { title: 'Řízená autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Ohraničené smyčky běží na pozadí s oprávněními, auditem a eskalací k člověku.', tone: 'future' },
+  { title: 'Směr: dark factory / Plná autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Vzdálený směr pro bezpečně řízené systémy; nejde o tvrzení, že je dnes JolandAI v produkci.', tone: 'future' },
+];
+
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -20,6 +37,10 @@ export default function App() {
   const contactTriggerRef = useRef<HTMLButtonElement>(null);
   const contactPanelRef = useRef<HTMLElement>(null);
   const contactWasOpenRef = useRef(false);
+  const stageRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const timelineRef = useRef<HTMLElement>(null);
+  const networkRef = useRef<SVGSVGElement>(null);
+  const [activeStage, setActiveStage] = useState(3);
 
   useEffect(() => {
     if (step === 'details') emailInputRef.current?.focus();
@@ -34,6 +55,79 @@ export default function App() {
       contactTriggerRef.current?.focus();
     }
   }, [contactOpen]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    let frame: number | undefined;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const index = stageRefs.current.indexOf(visible.target as HTMLLIElement);
+      if (index < 0) return;
+      if (typeof requestAnimationFrame === 'undefined') {
+        setActiveStage(index);
+        return;
+      }
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setActiveStage(index));
+    }, { rootMargin: '-38% 0px -38% 0px', threshold: [0, 0.35, 0.7] });
+    stageRefs.current.forEach((stage) => stage && observer.observe(stage));
+    return () => {
+      if (frame !== undefined && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    const updateProgress = () => {
+      const bounds = timeline.getBoundingClientRect();
+      const progress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
+      timeline.style.setProperty('--timeline-progress', `${progress * 100}%`);
+    };
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    updateProgress();
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const network = networkRef.current;
+    const motionQuery = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    if (!timeline || !network || motionQuery?.matches) return;
+
+    let frame: number | undefined;
+    const updateNetwork = () => {
+      const bounds = timeline.getBoundingClientRect();
+      const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
+      const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
+      network.style.setProperty('--network-shift', `${shift}px`);
+    };
+    const onScroll = () => {
+      if (typeof requestAnimationFrame === 'undefined') {
+        updateNetwork();
+        return;
+      }
+      if (frame === undefined) frame = requestAnimationFrame(() => {
+        frame = undefined;
+        updateNetwork();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    updateNetwork();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame !== undefined && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -101,18 +195,16 @@ export default function App() {
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}
        </div>
        </section>
-       <section className="timeline" aria-labelledby="timeline-title">
-         <div className="timeline-heading"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od pravidel k agentům.</h2><p>Technologie postupně přidává kontext, nástroje a schopnost jednat. Směr zůstává pod kontrolou lidí.</p></div>
-         <ol className="timeline-list">
-           <li><span className="timeline-number">01</span><div><h3>Pravidla</h3><p>Pevně napsané kroky a deterministická workflow.</p></div></li>
-           <li><span className="timeline-number">02</span><div><h3>Modely</h3><p>Práce s jazykem, kontextem a variantami.</p></div></li>
-           <li><span className="timeline-number">03</span><div><h3>Nástroje</h3><p>AI získává přístup k datům a nástrojům; odpověď se mění v akci.</p></div></li>
-           <li><span className="timeline-number">04</span><div><h3>Agenti</h3><p>Agent umí rozdělit úkol, plánovat další krok a reagovat na výsledek.</p></div></li>
-           <li><span className="timeline-number">05</span><div><h3>Orchestrace</h3><p>Více agentů pracuje v rolích, lidé nastavují hranice a schvalují výjimky.</p></div></li>
-           <li aria-current="step"><span className="timeline-number">06</span><div><span className="timeline-marker">DNES</span><h3>Dnes</h3><p>Lidé si drží hranice, schválení i odpovědnost za rozhodnutí.</p></div></li>
-           <li className="timeline-future"><span className="timeline-number">07</span><div><span className="timeline-marker">BUDOUCÍ SMĚR</span><h3>Směr: dark factory</h3><p>Tichá automatizace na pozadí s řízením, koordinací agentů a eskalací k člověku tam, kde na rozhodnutí záleží.</p></div></li>
-         </ol>
-       </section>
+        <section ref={timelineRef} className="timeline" aria-labelledby="timeline-title">
+          <div className="timeline-heading timeline-spotlight"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-active-count" aria-live="polite">STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p></div>
+          <div className="timeline-stage-wrap">
+            <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
+            <svg ref={networkRef} className="timeline-network" aria-hidden="true" viewBox="0 0 420 560" focusable="false"><path d="M30 80C140 20 170 180 280 130S320 280 390 250M25 410c100-100 150 70 250-10s90 90 125 100" /><path d="M90 25v510M300 55v460" /><circle cx="90" cy="25" r="6" /><circle cx="280" cy="130" r="7" /><circle cx="300" cy="360" r="6" /><circle cx="390" cy="500" r="7" /></svg>
+            <ol className="timeline-list">
+              {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} aria-current={index === activeStage ? 'step' : undefined}><span className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><span className="timeline-marker">{stage.marker || 'TECHNOLOGIE'}</span><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
+            </ol>
+          </div>
+        </section>
        <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span></footer>
     </main>
   );
