@@ -98,6 +98,21 @@ describe('landing request flow', () => {
     expect(timeline?.querySelector('.timeline-spotlight')).not.toBeNull();
   });
 
+  it('keeps the polygonal agent mesh decorative and stage-aligned', () => {
+    const mesh = container.querySelector<SVGSVGElement>('.timeline-network');
+    if (!mesh) throw new Error('Missing timeline mesh');
+
+    expect(mesh.getAttribute('aria-hidden')).toBe('true');
+    expect(mesh.getAttribute('focusable')).toBe('false');
+    expect(mesh.getAttribute('data-active-stage')).toBe('3');
+    expect(mesh.querySelector('.mesh-cells')).not.toBeNull();
+    expect(mesh.querySelectorAll('.mesh-cell')).toHaveLength(8);
+    expect(mesh.querySelectorAll('.mesh-signal')).toHaveLength(3);
+    expect(mesh.querySelectorAll('.mesh-node')).toHaveLength(7);
+    expect(mesh.querySelector('.mesh-node[data-active="true"]')?.getAttribute('data-stage')).toBe('3');
+    expect(mesh.querySelector('.mesh-node[data-stage="3"]')).not.toBeNull();
+  });
+
   it('blocks contact submission when email or consent is missing', () => {
     input('request', 'Automatizace');
     submit();
