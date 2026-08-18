@@ -84,6 +84,17 @@ describe('landing request flow', () => {
     expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
   });
 
+  it('renders the stable AI development timeline with its current and future markers', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    expect(timeline?.querySelector('h2')?.textContent).toContain('Od pravidel k agentům');
+    expect(timeline?.querySelectorAll('ol > li')).toHaveLength(7);
+    for (const label of ['Pravidla', 'Modely', 'Nástroje', 'Agenti', 'Orchestrace', 'Dnes', 'Směr: dark factory']) {
+      expect(timeline?.textContent).toContain(label);
+    }
+    expect(timeline?.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Dnes');
+    expect(timeline?.querySelector('.timeline-future h3')?.textContent).toBe('Směr: dark factory');
+  });
+
   it('blocks contact submission when email or consent is missing', () => {
     input('request', 'Automatizace');
     submit();

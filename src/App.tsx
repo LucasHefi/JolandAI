@@ -99,9 +99,21 @@ export default function App() {
             {message && <p id={step === 'idle' ? 'request-error' : 'contact-error'} className="form-message" role="alert">{message}</p>}
           </form>}
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}
-        </div>
-      </section>
-      <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span></footer>
+       </div>
+       </section>
+       <section className="timeline" aria-labelledby="timeline-title">
+         <div className="timeline-heading"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od pravidel k agentům.</h2><p>Technologie postupně přidává kontext, nástroje a schopnost jednat. Směr zůstává pod kontrolou lidí.</p></div>
+         <ol className="timeline-list">
+           <li><span className="timeline-number">01</span><div><h3>Pravidla</h3><p>Pevně napsané kroky a deterministická workflow.</p></div></li>
+           <li><span className="timeline-number">02</span><div><h3>Modely</h3><p>Práce s jazykem, kontextem a variantami.</p></div></li>
+           <li><span className="timeline-number">03</span><div><h3>Nástroje</h3><p>AI získává přístup k datům a nástrojům; odpověď se mění v akci.</p></div></li>
+           <li><span className="timeline-number">04</span><div><h3>Agenti</h3><p>Agent umí rozdělit úkol, plánovat další krok a reagovat na výsledek.</p></div></li>
+           <li><span className="timeline-number">05</span><div><h3>Orchestrace</h3><p>Více agentů pracuje v rolích, lidé nastavují hranice a schvalují výjimky.</p></div></li>
+           <li aria-current="step"><span className="timeline-number">06</span><div><span className="timeline-marker">DNES</span><h3>Dnes</h3><p>Lidé si drží hranice, schválení i odpovědnost za rozhodnutí.</p></div></li>
+           <li className="timeline-future"><span className="timeline-number">07</span><div><span className="timeline-marker">BUDOUCÍ SMĚR</span><h3>Směr: dark factory</h3><p>Tichá automatizace na pozadí s řízením, koordinací agentů a eskalací k člověku tam, kde na rozhodnutí záleží.</p></div></li>
+         </ol>
+       </section>
+       <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span></footer>
     </main>
   );
 }
