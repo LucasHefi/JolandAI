@@ -239,8 +239,8 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline-network .mesh-node[data-active="true"] .mesh-node-core { fill: var(--coral); opacity: 1; }
 @keyframes mesh-cell-breathe { 0%, 100% { opacity: .38; transform: scale(1); } 50% { opacity: .56; transform: scale(1.008); } }
 @keyframes mesh-signal-travel { to { stroke-dashoffset: -45; } }
-.timeline-progress-rail { position: absolute; z-index: 4; top: 0; bottom: 0; left: 10px; width: 2px; background: rgb(154 220 242 / 18%); pointer-events: none; }
-.timeline-progress { display: block; width: 100%; height: var(--timeline-progress, 0%); background: var(--coral); transform-origin: top; }
+.timeline-progress-rail { position: absolute; z-index: 4; top: var(--timeline-rail-top, 0px); left: calc(var(--timeline-rail-left, 10px) - 1px); width: 2px; height: var(--timeline-rail-height, 100%); background: rgb(154 220 242 / 18%); pointer-events: none; }
+.timeline-progress { display: block; width: 100%; height: var(--timeline-progress-px, 0px); background: var(--coral); transform-origin: top; }
 .timeline-list { position: relative; z-index: 3; display: grid; gap: 0; margin: 0; padding: 0 0 0 30px; list-style: none; }
 .timeline-stage { position: relative; min-width: 0; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 15px; min-height: 145px; padding: 0 0 30px; border-bottom: 1px solid rgb(255 255 255 / 12%); opacity: 1; }
 .timeline-stage > div { min-width: 0; padding: 12px 14px 15px; border-radius: 10px; background: linear-gradient(100deg, rgb(10 17 18 / 88%), rgb(10 17 18 / 58%)); }
@@ -250,7 +250,7 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline-stage:last-child { border-bottom: 0; padding-bottom: 0; }
 .timeline-stage-meta { display: grid; grid-template-rows: 1rem 1rem; gap: 6px; min-height: 2.35rem; align-content: start; }
 .timeline-viewport-label { grid-row: 1; display: inline-flex; width: max-content; align-items: center; padding: 3px 6px; color: var(--text); background: rgb(241 245 244 / 6%); border: 1px solid rgb(241 245 244 / 30%); border-radius: 3px; font-size: .5rem; font-weight: 750; letter-spacing: .12em; }
-.timeline-number { color: var(--blue); font-size: .68rem; font-weight: 700; letter-spacing: .1em; }
+.timeline-number { display: inline-flex; width: max-content; align-self: start; color: var(--blue); font-size: .68rem; font-weight: 700; letter-spacing: .1em; line-height: 1; }
 .timeline-list h3 { margin: 0 0 7px; font-size: 1.12rem; }
 .timeline-list p { margin: 0; color: var(--secondary); font-size: .82rem; line-height: 1.5; }
 .timeline-marker { grid-row: 2; display: inline-block; min-height: 1em; margin-bottom: 7px; color: var(--blue); font-size: .6rem; font-weight: 750; letter-spacing: .14em; }
@@ -267,7 +267,6 @@ footer { color: var(--muted); margin-top: 30px; font-size: .65rem; }
   .timeline-stage { min-height: 0; }
   .timeline-network { inset: 0 -2% 0 auto; width: 76%; opacity: .48; }
   .roadmap-agent-core { width: 72%; right: 0; opacity: .35; }
-  .timeline-progress-rail { left: 12px; }
 }
 
 @media (max-width: 480px) {
