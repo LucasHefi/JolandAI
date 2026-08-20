@@ -113,6 +113,123 @@ describe('landing request flow', () => {
     expect(mesh.querySelector('.mesh-node[data-stage="3"]')).not.toBeNull();
   });
 
+  it('selects the stage nearest the viewport centre from all rendered rectangles on scroll', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
+    if (!timeline || stages.length !== 7) throw new Error('Missing roadmap stages');
+
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    const rectangle = (top: number): DOMRect => ({
+      top, left: 0, width: 300, height: 100, right: 300, bottom: top + 100,
+      x: 0, y: top, toJSON: () => ({}),
+    } as DOMRect);
+    const stageRects = [40, 140, 240, 250, 410, 580, 700].map(rectangle);
+    stages.forEach((stage, index) => vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(stageRects[index]));
+
+    const frameCallbacks: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+
+    window.dispatchEvent(new Event('scroll'));
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    flushSync(() => frameCallbacks.shift()?.(performance.now()));
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Orchestrace pod dohledem');
+    expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
+
+    stages[3].getBoundingClientRect = vi.fn(() => rectangle(330));
+    stages[4].getBoundingClientRect = vi.fn(() => rectangle(500));
+    window.dispatchEvent(new Event('scroll'));
+    expect(requestFrame).toHaveBeenCalledTimes(2);
+    flushSync(() => frameCallbacks.shift()?.(performance.now()));
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+  });
+
+  it('renders the roadmap as distinct foreground, agent-core and ambient planes', () => {
+    const scene = container.querySelector<HTMLElement>('.roadmap-scene');
+    if (!scene) throw new Error('Missing immersive roadmap scene');
+
+    expect(scene.querySelector('.roadmap-foreground')).not.toBeNull();
+    expect(scene.querySelector('.roadmap-agent-core')).not.toBeNull();
+    expect(scene.querySelector('.roadmap-ambient')).not.toBeNull();
+    expect(scene.querySelector('.roadmap-readability-veil')).not.toBeNull();
+  });
+
+  it('keeps product level, future direction and viewport activity distinct', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    if (!timeline) throw new Error('Missing timeline');
+
+    expect(timeline.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(timeline.querySelector('.timeline-current-level')?.textContent).toContain('DNES / SOUČASNÁ ÚROVEŇ');
+    expect(timeline.querySelector('.timeline-current-level')?.textContent).toContain('Orchestrace pod lidským dohledem');
+    expect(timeline.querySelector('.timeline-current-level')?.textContent).not.toContain('Human-governed');
+    expect(timeline.querySelectorAll('.timeline-future-direction')).toHaveLength(2);
+    expect(timeline.querySelectorAll('.timeline-stage-meta')).toHaveLength(7);
+    expect(timeline.querySelectorAll('.timeline-stage-meta .timeline-marker')).toHaveLength(7);
+    expect(timeline.querySelectorAll('.timeline-viewport-label')).toHaveLength(1);
+    expect(timeline.querySelector('.timeline-viewport-label')?.textContent).toBe('AKTIVNÍ VÝŘEZ');
+    expect(timeline.textContent).not.toContain('VIEWPORT ACTIVE');
+    const activeStage = timeline.querySelector('.timeline-stage.is-active');
+    const activeLabel = activeStage?.querySelector('.timeline-viewport-label');
+    const activeMarker = activeStage?.querySelector('.timeline-marker');
+    expect(activeLabel).not.toBeNull();
+    expect(activeLabel?.parentElement).toBe(activeMarker?.parentElement);
+    expect(activeLabel).not.toBe(activeMarker);
+  });
+
+  it('updates decorative pointer variables once and resets them on leave', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(hover: hover) and (pointer: fine)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    flushSync(() => {
+      root.unmount();
+      root = createRoot(container);
+      root.render(<App />);
+    });
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    if (!timeline) throw new Error('Missing timeline');
+    const frameCallbacks: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      top: 100, left: 20, width: 800, height: 1200, right: 820, bottom: 1300,
+      x: 20, y: 100, toJSON: () => ({}),
+    });
+
+    timeline.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 620, clientY: 700 }));
+    timeline.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 720, clientY: 800 }));
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    frameCallbacks.shift()?.(performance.now());
+    expect(timeline.style.getPropertyValue('--pointer-x')).toBe('0.875');
+    expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.583');
+
+    timeline.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }));
+    expect(requestFrame).toHaveBeenCalledTimes(2);
+    frameCallbacks.shift()?.(performance.now());
+    expect(timeline.style.getPropertyValue('--pointer-x')).toBe('0.500');
+    expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.500');
+
+    timeline.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 1000, clientY: -50 }));
+    expect(requestFrame).toHaveBeenCalledTimes(3);
+    frameCallbacks.shift()?.(performance.now());
+    expect(timeline.style.getPropertyValue('--pointer-x')).toBe('1.000');
+    expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.000');
+    expect(matchMedia).toHaveBeenCalled();
+  });
+
   it('blocks contact submission when email or consent is missing', () => {
     input('request', 'Automatizace');
     submit();
