@@ -92,7 +92,16 @@ export default function App() {
       : null;
     const updateScene = () => {
       const bounds = timeline.getBoundingClientRect();
-      const progress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
+      const geometricProgress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const scrollPosition = Math.max(0, Math.min(maxScroll, window.scrollY));
+      const terminalTail = maxScroll > 0
+        ? Math.min(Math.max(window.innerHeight * 0.75, 1), maxScroll)
+        : 0;
+      const terminalProgress = terminalTail > 0
+        ? Math.max(0, Math.min(1, (scrollPosition - (maxScroll - terminalTail)) / terminalTail))
+        : 0;
+      const progress = maxScroll > 0 ? Math.max(geometricProgress, terminalProgress) : geometricProgress;
       timeline.style.setProperty('--timeline-progress', `${progress * 100}%`);
       if (network && !motionQuery?.matches) {
         const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
@@ -103,16 +112,23 @@ export default function App() {
       const viewportCenter = window.innerHeight * 0.5;
       let closestIndex = -1;
       let closestDistance = Number.POSITIVE_INFINITY;
-      stageRefs.current.forEach((stage, index) => {
-        if (!stage) return;
-        const stageBounds = stage.getBoundingClientRect();
-        if (stageBounds.width <= 0 || stageBounds.height <= 0) return;
-        const distance = Math.abs((stageBounds.top + stageBounds.height * 0.5) - viewportCenter);
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestIndex = index;
-        }
-      });
+      const terminalStageIndex = narrativeStages.length - 1;
+      const terminalStage = stageRefs.current[terminalStageIndex];
+      if (maxScroll > 0 && scrollPosition >= maxScroll && terminalStage) {
+        const terminalBounds = terminalStage.getBoundingClientRect();
+        if (terminalBounds.width > 0 && terminalBounds.height > 0) closestIndex = terminalStageIndex;
+      } else {
+        stageRefs.current.forEach((stage, index) => {
+          if (!stage) return;
+          const stageBounds = stage.getBoundingClientRect();
+          if (stageBounds.width <= 0 || stageBounds.height <= 0) return;
+          const distance = Math.abs((stageBounds.top + stageBounds.height * 0.5) - viewportCenter);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestIndex = index;
+          }
+        });
+      }
       if (closestIndex >= 0) {
         setActiveStage((currentStage) => currentStage === closestIndex ? currentStage : closestIndex);
       }

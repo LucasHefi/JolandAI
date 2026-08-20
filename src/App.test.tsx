@@ -149,6 +149,97 @@ describe('landing request flow', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
   });
 
+  it('completes the roadmap monotonically at the actual document maximum without opening another frame stream', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
+    if (!timeline || stages.length !== 7) throw new Error('Missing roadmap stages');
+
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollY = window.scrollY;
+    const originalScrollHeight = document.documentElement.scrollHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 1200 });
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      top: 120, left: 0, width: 900, height: 1500, right: 900, bottom: 1620,
+      x: 0, y: 120, toJSON: () => ({}),
+    } as DOMRect);
+    stages.forEach((stage, index) => vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      top: 80 + index * 180, left: 0, width: 420, height: 120, right: 420, bottom: 200 + index * 180,
+      x: 0, y: 80 + index * 180, toJSON: () => ({}),
+    } as DOMRect));
+
+    const frameCallbacks: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    const progress = () => Number.parseFloat(timeline.style.getPropertyValue('--timeline-progress'));
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const flushScroll = (scrollY: number) => {
+      window.scrollY = scrollY;
+      window.dispatchEvent(new Event('scroll'));
+      expect(frameCallbacks).toHaveLength(1);
+      flushSync(() => frameCallbacks.shift()?.(performance.now()));
+      return progress();
+    };
+
+    const penultimate = flushScroll(maxScroll - 400);
+    const nearTerminal = flushScroll(maxScroll - 200);
+    const terminal = flushScroll(maxScroll);
+
+    expect(penultimate).toBeLessThan(nearTerminal);
+    expect(nearTerminal).toBeLessThan(terminal);
+    expect(terminal).toBe(100);
+    expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Směr: dark factory / Plná autonomie');
+    expect(timeline.querySelector('.timeline-active-count')?.textContent).toContain('07 / 07');
+    expect(timeline.querySelector('.timeline-network')?.getAttribute('data-active-stage')).toBe('6');
+    expect(timeline.querySelector('.mesh-node[data-active="true"]')?.getAttribute('data-stage')).toBe('6');
+    expect(requestFrame).toHaveBeenCalledTimes(3);
+
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: originalScrollHeight });
+  });
+
+  it('keeps nearest-stage selection when the document has no reachable scroll', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
+    if (!timeline || stages.length !== 7) throw new Error('Missing roadmap stages');
+
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollY = window.scrollY;
+    const originalScrollHeight = document.documentElement.scrollHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 800 });
+    stages.forEach((stage, index) => vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      top: index === 3 ? 350 : 20 + index * 100, left: 0, width: 420, height: 100,
+      right: 420, bottom: index === 3 ? 450 : 120 + index * 100,
+      x: 0, y: index === 3 ? 350 : 20 + index * 100, toJSON: () => ({}),
+    } as DOMRect));
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      top: 0, left: 0, width: 900, height: 1500, right: 900, bottom: 1500,
+      x: 0, y: 0, toJSON: () => ({}),
+    } as DOMRect);
+
+    const frameCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    window.dispatchEvent(new Event('scroll'));
+    flushSync(() => frameCallbacks.shift()?.(performance.now()));
+
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).not.toBe('Směr: dark factory / Plná autonomie');
+
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: originalScrollHeight });
+  });
+
   it('renders the roadmap as distinct foreground, agent-core and ambient planes', () => {
     const scene = container.querySelector<HTMLElement>('.roadmap-scene');
     if (!scene) throw new Error('Missing immersive roadmap scene');
