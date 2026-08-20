@@ -51,6 +51,60 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
+type RoadmapSceneState = {
+  activeStage: number;
+  progress: number;
+};
+
+function isFiniteCenter(center: number | null): center is number {
+  return center !== null && Number.isFinite(center);
+}
+
+export function deriveRoadmapSceneState(
+  stageCenters: readonly (number | null)[],
+  milestoneCenters: readonly (number | null)[],
+  viewportCenter: number,
+  scrollPosition: number,
+  maxScroll: number,
+  terminalPromotionTail: number,
+): RoadmapSceneState {
+  let activeStage = -1;
+  let closestDistance = Number.POSITIVE_INFINITY;
+  stageCenters.forEach((center, index) => {
+    if (center === null || !Number.isFinite(center)) return;
+    const distance = Math.abs(center - viewportCenter);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      activeStage = index;
+    }
+  });
+
+  const terminalStage = stageCenters.length - 1;
+  const boundedTail = Math.max(0, Math.min(terminalPromotionTail, maxScroll));
+  const promotionStart = Math.max(0, maxScroll - boundedTail);
+  if (activeStage >= 0 && terminalStage >= 0 && maxScroll > 0 && boundedTail > 0
+    && scrollPosition >= promotionStart
+    && stageCenters[terminalStage] !== null && Number.isFinite(stageCenters[terminalStage])) {
+    const terminalFraction = Math.max(0, Math.min(1, (scrollPosition - promotionStart) / boundedTail));
+    const promotedIndex = Math.round(terminalFraction * terminalStage);
+    activeStage = Math.max(activeStage, promotedIndex);
+  }
+  if (activeStage < 0) return { activeStage: -1, progress: 0 };
+
+  const firstMilestone = milestoneCenters.find(isFiniteCenter);
+  const lastMilestone = [...milestoneCenters].reverse().find(isFiniteCenter);
+  const selectedMilestone = milestoneCenters[activeStage];
+  const milestoneRange = firstMilestone !== undefined && lastMilestone !== undefined
+    ? lastMilestone - firstMilestone
+    : 0;
+  const progress = selectedMilestone !== null && selectedMilestone !== undefined && Number.isFinite(selectedMilestone)
+    && milestoneRange > 0
+    ? (selectedMilestone - (firstMilestone ?? selectedMilestone)) / milestoneRange
+    : activeStage / Math.max(stageCenters.length - 1, 1);
+
+  return { activeStage, progress: Math.max(0, Math.min(1, progress)) };
+}
+
 export default function App() {
   const [step, setStep] = useState<Step>('idle');
   const [request, setRequest] = useState('');
@@ -65,6 +119,7 @@ export default function App() {
   const contactPanelRef = useRef<HTMLElement>(null);
   const contactWasOpenRef = useRef(false);
   const stageRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const milestoneRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const timelineRef = useRef<HTMLElement>(null);
   const networkRef = useRef<SVGSVGElement>(null);
   const [activeStage, setActiveStage] = useState(3);
@@ -87,50 +142,76 @@ export default function App() {
     const timeline = timelineRef.current;
     if (!timeline) return;
     const network = networkRef.current;
+    const stageWrap = timeline.querySelector<HTMLElement>('.timeline-stage-wrap');
     const motionQuery = typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null;
     const updateScene = () => {
       const bounds = timeline.getBoundingClientRect();
-      const geometricProgress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
+      const stageWrapBounds = stageWrap?.getBoundingClientRect();
+      const railBounds = stageWrapBounds && stageWrapBounds.width > 0 && stageWrapBounds.height > 0
+        ? stageWrapBounds
+        : bounds;
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const scrollPosition = Math.max(0, Math.min(maxScroll, window.scrollY));
-      const terminalTail = maxScroll > 0
-        ? Math.min(Math.max(window.innerHeight * 0.75, 1), maxScroll)
+      const terminalPromotionTail = maxScroll > 0
+        ? Math.min(Math.max(window.innerHeight * 0.25, 1), maxScroll * 0.25)
         : 0;
-      const terminalProgress = terminalTail > 0
-        ? Math.max(0, Math.min(1, (scrollPosition - (maxScroll - terminalTail)) / terminalTail))
+
+      const stageCenters: (number | null)[] = [];
+      const milestoneCenters: (number | null)[] = [];
+      stageRefs.current.forEach((stage, index) => {
+        if (!stage) {
+          stageCenters[index] = null;
+          milestoneCenters[index] = null;
+          return;
+        }
+        const stageBounds = stage.getBoundingClientRect();
+        if (stageBounds.width <= 0 || stageBounds.height <= 0) {
+          stageCenters[index] = null;
+          milestoneCenters[index] = null;
+          return;
+        }
+        const stageCenter = stageBounds.top + stageBounds.height * 0.5;
+        stageCenters[index] = stageCenter;
+        const milestoneBounds = milestoneRefs.current[index]?.getBoundingClientRect();
+        milestoneCenters[index] = milestoneBounds && milestoneBounds.width > 0 && milestoneBounds.height > 0
+          ? milestoneBounds.top + milestoneBounds.height * 0.5
+          : stageCenter;
+      });
+
+      const sceneState = deriveRoadmapSceneState(
+        stageCenters,
+        milestoneCenters,
+        window.innerHeight * 0.5,
+        scrollPosition,
+        maxScroll,
+        terminalPromotionTail,
+      );
+      const firstMilestone = milestoneCenters.find(isFiniteCenter);
+      const lastMilestone = [...milestoneCenters].reverse().find(isFiniteCenter);
+      const railHeight = firstMilestone !== undefined && lastMilestone !== undefined
+        ? Math.max(0, lastMilestone - firstMilestone)
         : 0;
-      const progress = maxScroll > 0 ? Math.max(geometricProgress, terminalProgress) : geometricProgress;
-      timeline.style.setProperty('--timeline-progress', `${progress * 100}%`);
+      const railTop = firstMilestone !== undefined ? firstMilestone - railBounds.top : 0;
+      const firstMilestoneIndex = milestoneCenters.findIndex(isFiniteCenter);
+      const firstMilestoneElement = firstMilestoneIndex >= 0 ? milestoneRefs.current[firstMilestoneIndex] : null;
+      const firstMilestoneBounds = firstMilestoneElement?.getBoundingClientRect();
+      const railLeft = firstMilestoneBounds && firstMilestoneBounds.width > 0
+        ? firstMilestoneBounds.left + firstMilestoneBounds.width * 0.5 - railBounds.left
+        : 0;
+      timeline.style.setProperty('--timeline-rail-top', `${Math.max(0, railTop)}px`);
+      timeline.style.setProperty('--timeline-rail-height', `${railHeight}px`);
+      timeline.style.setProperty('--timeline-rail-left', `${Math.max(0, railLeft)}px`);
+      timeline.style.setProperty('--timeline-progress', `${sceneState.progress * 100}%`);
+      timeline.style.setProperty('--timeline-progress-px', `${railHeight * sceneState.progress}px`);
       if (network && !motionQuery?.matches) {
         const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
         const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
         network.style.setProperty('--network-shift', `${shift}px`);
       }
-
-      const viewportCenter = window.innerHeight * 0.5;
-      let closestIndex = -1;
-      let closestDistance = Number.POSITIVE_INFINITY;
-      const terminalStageIndex = narrativeStages.length - 1;
-      const terminalStage = stageRefs.current[terminalStageIndex];
-      if (maxScroll > 0 && scrollPosition >= maxScroll && terminalStage) {
-        const terminalBounds = terminalStage.getBoundingClientRect();
-        if (terminalBounds.width > 0 && terminalBounds.height > 0) closestIndex = terminalStageIndex;
-      } else {
-        stageRefs.current.forEach((stage, index) => {
-          if (!stage) return;
-          const stageBounds = stage.getBoundingClientRect();
-          if (stageBounds.width <= 0 || stageBounds.height <= 0) return;
-          const distance = Math.abs((stageBounds.top + stageBounds.height * 0.5) - viewportCenter);
-          if (distance < closestDistance) {
-            closestDistance = distance;
-            closestIndex = index;
-          }
-        });
-      }
-      if (closestIndex >= 0) {
-        setActiveStage((currentStage) => currentStage === closestIndex ? currentStage : closestIndex);
+      if (sceneState.activeStage >= 0) {
+        setActiveStage((currentStage) => currentStage === sceneState.activeStage ? currentStage : sceneState.activeStage);
       }
     };
     let frame: number | undefined;
@@ -292,7 +373,7 @@ export default function App() {
               </g>
             </svg>
              <ol className="timeline-list">
-               {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined}><span className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">AKTIVNÍ VÝŘEZ</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
+                {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined}><span ref={(element) => { milestoneRefs.current[index] = element; }} className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">AKTIVNÍ VÝŘEZ</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
              </ol>
           </div>
         </section>

@@ -2,7 +2,7 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from './App';
+import App, { deriveRoadmapSceneState } from './App';
 import { submitLead } from './leadApi';
 
 vi.mock('./leadApi', async () => {
@@ -188,7 +188,7 @@ describe('landing request flow', () => {
     const nearTerminal = flushScroll(maxScroll - 200);
     const terminal = flushScroll(maxScroll);
 
-    expect(penultimate).toBeLessThan(nearTerminal);
+    expect(penultimate).toBeLessThanOrEqual(nearTerminal);
     expect(nearTerminal).toBeLessThan(terminal);
     expect(terminal).toBe(100);
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
@@ -234,6 +234,140 @@ describe('landing request flow', () => {
 
     expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
     expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).not.toBe('Směr: dark factory / Plná autonomie');
+
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: originalScrollHeight });
+  });
+
+  it('anchors the rail and endpoint to the same selected milestone geometry', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
+    const numbers = [...container.querySelectorAll<HTMLElement>('.timeline-number')];
+    if (!timeline || stages.length !== 7 || numbers.length !== 7) throw new Error('Missing roadmap geometry');
+
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollY = window.scrollY;
+    const originalScrollHeight = document.documentElement.scrollHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 2_000 });
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      top: 100, left: 0, width: 900, height: 1_100, right: 900, bottom: 1_200,
+      x: 0, y: 100, toJSON: () => ({}),
+    } as DOMRect);
+    stages.forEach((stage, index) => vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      top: 40 + index * 100, left: 0, width: 420, height: 100, right: 420,
+      bottom: 140 + index * 100, x: 0, y: 40 + index * 100, toJSON: () => ({}),
+    } as DOMRect));
+    [150, 300, 450, 600, 750, 900, 1_050].forEach((center, index) => {
+      vi.spyOn(numbers[index], 'getBoundingClientRect').mockReturnValue({
+        top: center - 8, left: 0, width: 18, height: 16, right: 18, bottom: center + 8,
+        x: 0, y: center - 8, toJSON: () => ({}),
+      } as DOMRect);
+    });
+
+    const frameCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    window.scrollY = 300;
+    window.dispatchEvent(new Event('scroll'));
+    expect(frameCallbacks).toHaveLength(1);
+    flushSync(() => frameCallbacks.shift()?.(performance.now()));
+
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.style.getPropertyValue('--timeline-rail-top')).toBe('50px');
+    expect(timeline.style.getPropertyValue('--timeline-rail-height')).toBe('900px');
+    expect(timeline.style.getPropertyValue('--timeline-progress')).toBe('50%');
+    expect(timeline.style.getPropertyValue('--timeline-progress-px')).toBe('450px');
+
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: originalScrollHeight });
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6])('derives the active endpoint from milestone %s geometry', (index) => {
+    const stageCenters = [100, 250, 400, 550, 700, 850, 1_000];
+    const milestoneCenters = [80, 230, 380, 530, 680, 830, 980];
+    const state = deriveRoadmapSceneState(stageCenters, milestoneCenters, stageCenters[index], 0, 1_000, 0);
+
+    expect(state.activeStage).toBe(index);
+    expect(state.progress).toBeCloseTo(index / 6);
+  });
+
+  it('promotes every remaining milestone in order across the terminal tail', () => {
+    const stageCenters = [100, 200, 300, 400, 500, 600, 700];
+    const milestoneCenters = [80, 180, 280, 380, 480, 580, 680];
+    const maxScroll = 1_000;
+    const terminalTail = 600;
+    const tailSamples = [0, 399, 400, 500, 600, 700, 800, 900, 999, 1_000];
+    const downStages = tailSamples.map((scrollPosition) => deriveRoadmapSceneState(
+      stageCenters,
+      milestoneCenters,
+      400,
+      scrollPosition,
+      maxScroll,
+      terminalTail,
+    ).activeStage);
+
+    expect(downStages).toEqual([3, 3, 3, 3, 3, 3, 4, 5, 6, 6]);
+    expect(downStages).toEqual([...downStages].sort((a, b) => a - b));
+    expect(new Set(downStages.slice(2))).toEqual(new Set([3, 4, 5, 6]));
+
+    const shortMaxScroll = 120;
+    const shortTail = 30;
+    expect(deriveRoadmapSceneState(stageCenters, milestoneCenters, 400, shortMaxScroll, shortMaxScroll, shortTail).activeStage)
+      .toBe(6);
+    expect(deriveRoadmapSceneState(stageCenters, milestoneCenters, 300, 0, 0, 0).activeStage).toBe(2);
+  });
+
+  it('keeps terminal progress monotonic for short positive scroll and safe at maxScroll zero', () => {
+    const timeline = container.querySelector<HTMLElement>('.timeline');
+    const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
+    if (!timeline || stages.length !== 7) throw new Error('Missing roadmap stages');
+
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollY = window.scrollY;
+    const originalScrollHeight = document.documentElement.scrollHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 1_129 });
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      top: 0, left: 0, width: 900, height: 1_500, right: 900, bottom: 1_500,
+      x: 0, y: 0, toJSON: () => ({}),
+    } as DOMRect);
+    stages.forEach((stage, index) => vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      top: 40 + index * 180, left: 0, width: 420, height: 120, right: 420,
+      bottom: 160 + index * 180, x: 0, y: 40 + index * 180, toJSON: () => ({}),
+    } as DOMRect));
+
+    const frameCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    const readProgress = () => Number.parseFloat(timeline.style.getPropertyValue('--timeline-progress'));
+    const flushScroll = (scrollY: number) => {
+      window.scrollY = scrollY;
+      window.dispatchEvent(new Event('scroll'));
+      flushSync(() => frameCallbacks.shift()?.(performance.now()));
+      return readProgress();
+    };
+
+    const shortStart = flushScroll(0);
+    const promotedBeforeMaximum = flushScroll(250);
+    const shortEnd = flushScroll(329);
+    expect(promotedBeforeMaximum).toBeGreaterThanOrEqual(shortStart);
+    expect(promotedBeforeMaximum).toBeLessThan(100);
+    expect(shortEnd).toBeGreaterThanOrEqual(promotedBeforeMaximum);
+    expect(shortEnd).toBe(100);
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Směr: dark factory / Plná autonomie');
+
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 800 });
+    const zeroScrollProgress = flushScroll(0);
+    expect(Number.isFinite(zeroScrollProgress)).toBe(true);
 
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
     Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
