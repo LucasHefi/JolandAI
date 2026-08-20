@@ -84,75 +84,104 @@ export default function App() {
   }, [contactOpen]);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    let frame: number | undefined;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      const index = stageRefs.current.indexOf(visible.target as HTMLLIElement);
-      if (index < 0) return;
-      if (typeof requestAnimationFrame === 'undefined') {
-        setActiveStage(index);
-        return;
-      }
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setActiveStage(index));
-    }, { rootMargin: '-38% 0px -38% 0px', threshold: [0, 0.35, 0.7] });
-    stageRefs.current.forEach((stage) => stage && observer.observe(stage));
-    return () => {
-      if (frame !== undefined && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
     const timeline = timelineRef.current;
     if (!timeline) return;
-    const updateProgress = () => {
-      const bounds = timeline.getBoundingClientRect();
-      const progress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
-      timeline.style.setProperty('--timeline-progress', `${progress * 100}%`);
-    };
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress);
-    updateProgress();
-    return () => {
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
-    };
-  }, []);
-
-  useEffect(() => {
-    const timeline = timelineRef.current;
     const network = networkRef.current;
     const motionQuery = typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null;
-    if (!timeline || !network || motionQuery?.matches) return;
-
-    let frame: number | undefined;
-    const updateNetwork = () => {
+    const updateScene = () => {
       const bounds = timeline.getBoundingClientRect();
-      const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
-      const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
-      network.style.setProperty('--network-shift', `${shift}px`);
+      const progress = Math.max(0, Math.min(1, ((window.innerHeight * 0.45) - bounds.top) / Math.max(bounds.height, 1)));
+      timeline.style.setProperty('--timeline-progress', `${progress * 100}%`);
+      if (network && !motionQuery?.matches) {
+        const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
+        const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
+        network.style.setProperty('--network-shift', `${shift}px`);
+      }
+
+      const viewportCenter = window.innerHeight * 0.5;
+      let closestIndex = -1;
+      let closestDistance = Number.POSITIVE_INFINITY;
+      stageRefs.current.forEach((stage, index) => {
+        if (!stage) return;
+        const stageBounds = stage.getBoundingClientRect();
+        if (stageBounds.width <= 0 || stageBounds.height <= 0) return;
+        const distance = Math.abs((stageBounds.top + stageBounds.height * 0.5) - viewportCenter);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      });
+      if (closestIndex >= 0) {
+        setActiveStage((currentStage) => currentStage === closestIndex ? currentStage : closestIndex);
+      }
     };
-    const onScroll = () => {
-      if (typeof requestAnimationFrame === 'undefined') {
-        updateNetwork();
+    let frame: number | undefined;
+    const scheduleScene = () => {
+      if (frame !== undefined || typeof window.requestAnimationFrame === 'undefined') {
+        if (typeof window.requestAnimationFrame === 'undefined') updateScene();
         return;
       }
-      if (frame === undefined) frame = requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
         frame = undefined;
-        updateNetwork();
+        updateScene();
       });
     };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    updateNetwork();
+    window.addEventListener('scroll', scheduleScene, { passive: true });
+    window.addEventListener('resize', scheduleScene);
+    updateScene();
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (frame !== undefined && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scheduleScene);
+      window.removeEventListener('resize', scheduleScene);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline || typeof window.matchMedia !== 'function') return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fineHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (reducedMotion.matches || !fineHover.matches) return;
+
+    let frame: number | undefined;
+    let pointerX = 0.5;
+    let pointerY = 0.5;
+    const clamp = (value: number) => Math.max(0, Math.min(1, value));
+    const schedulePointerPaint = () => {
+      if (frame !== undefined || typeof window.requestAnimationFrame === 'undefined') {
+        if (typeof window.requestAnimationFrame === 'undefined') {
+          timeline.style.setProperty('--pointer-x', pointerX.toFixed(3));
+          timeline.style.setProperty('--pointer-y', pointerY.toFixed(3));
+        }
+        return;
+      }
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        timeline.style.setProperty('--pointer-x', pointerX.toFixed(3));
+        timeline.style.setProperty('--pointer-y', pointerY.toFixed(3));
+      });
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const bounds = timeline.getBoundingClientRect();
+      pointerX = clamp((event.clientX - bounds.left) / Math.max(bounds.width, 1));
+      pointerY = clamp((event.clientY - bounds.top) / Math.max(bounds.height, 1));
+      schedulePointerPaint();
+    };
+    const onPointerLeave = () => {
+      pointerX = 0.5;
+      pointerY = 0.5;
+      schedulePointerPaint();
+    };
+
+    timeline.addEventListener('pointermove', onPointerMove, { passive: true });
+    timeline.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    return () => {
+      timeline.removeEventListener('pointermove', onPointerMove);
+      timeline.removeEventListener('pointerleave', onPointerLeave);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -222,11 +251,14 @@ export default function App() {
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}
        </div>
        </section>
-        <section ref={timelineRef} className="timeline" aria-labelledby="timeline-title">
-          <div className="timeline-heading timeline-spotlight"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-active-count" aria-live="polite">STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p></div>
-          <div className="timeline-stage-wrap">
-            <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
-            <svg ref={networkRef} className="timeline-network" aria-hidden="true" focusable="false" data-active-stage={activeStage} viewBox="0 0 420 560" preserveAspectRatio="none">
+         <section ref={timelineRef} className="timeline roadmap-scene" aria-labelledby="timeline-title">
+           <div className="roadmap-ambient" aria-hidden="true"><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
+           <div className="timeline-heading timeline-spotlight roadmap-foreground"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Orchestrace pod lidským dohledem: lidé nastavují hranice, schvalují výjimky a nesou odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p></div>
+           <div className="timeline-stage-wrap roadmap-foreground">
+             <div className="roadmap-readability-veil" aria-hidden="true" />
+             <div className="roadmap-agent-core" aria-hidden="true"><span className="agent-core-ring agent-core-ring-outer" /><span className="agent-core-ring agent-core-ring-inner" /><span className="agent-core-pulse" /></div>
+             <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
+             <svg ref={networkRef} className="timeline-network" aria-hidden="true" focusable="false" data-active-stage={activeStage} viewBox="0 0 420 560" preserveAspectRatio="none">
               <g className="mesh-layer mesh-cells">
                 {meshCellPolygons.map((points, index) => <polygon key={`cell-${index}`} className="mesh-cell" points={points} />)}
               </g>
@@ -243,9 +275,9 @@ export default function App() {
                 {meshNodePositions.map((position, index) => <g key={`node-${index}`} className="mesh-node" data-stage={index} data-active={index === activeStage ? 'true' : 'false'}><circle className="mesh-node-halo" cx={position.x} cy={position.y} r="13" /><circle className="mesh-node-core" cx={position.x} cy={position.y} r="4.5" /></g>)}
               </g>
             </svg>
-            <ol className="timeline-list">
-              {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} aria-current={index === activeStage ? 'step' : undefined}><span className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><span className="timeline-marker">{stage.marker || 'TECHNOLOGIE'}</span><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
-            </ol>
+             <ol className="timeline-list">
+               {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined}><span className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">AKTIVNÍ VÝŘEZ</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
+             </ol>
           </div>
         </section>
        <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span></footer>
