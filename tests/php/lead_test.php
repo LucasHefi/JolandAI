@@ -13,10 +13,11 @@ use Jolandai\Lead\SmtpConfig;
 function check(bool $condition, string $message): void { if (!$condition) throw new RuntimeException($message); }
 function rejects(string $json): void { try { (new LeadValidator())->validateBody($json); } catch (Throwable $e) { check($e->getMessage() === 'invalid_request', 'wrong validation code'); return; } throw new RuntimeException('expected rejection'); }
 
-$valid = json_encode(['request' => 'Test', 'email' => 'visitor@example.test', 'consent' => true], JSON_THROW_ON_ERROR);
-check((new LeadValidator())->validateBody($valid)['email'] === 'visitor@example.test', 'valid payload');
-foreach (['{', '{"request":1,"email":"a@b.cz","consent":true}', '{"request":"x","email":"bad","consent":true}', '{"request":"x","email":"a@b.cz","consent":false}', '{"request":"x","email":"a@b.cz","consent":true,"website":"x"}'] as $invalid) rejects($invalid);
-rejects(json_encode(['request' => str_repeat('x', 5001), 'email' => 'a@b.cz', 'consent' => true], JSON_THROW_ON_ERROR));
+$valid = json_encode(['request' => 'Test', 'email' => 'visitor@example.test', 'phone' => '+420 123', 'details' => 'Context', 'privacy_notice_acknowledged' => true], JSON_THROW_ON_ERROR);
+$validated = (new LeadValidator())->validateBody($valid);
+check($validated === ['request' => 'Test', 'email' => 'visitor@example.test', 'phone' => '+420 123', 'details' => 'Context'], 'valid payload fields preserved without acknowledgement');
+foreach (['{', '{"request":1,"email":"a@b.cz","privacy_notice_acknowledged":true}', '{"request":"x","email":"bad","privacy_notice_acknowledged":true}', '{"request":"x","email":"a@b.cz"}', '{"request":"x","email":"a@b.cz","privacy_notice_acknowledged":false}', '{"request":"x","email":"a@b.cz","privacy_notice_acknowledged":"true"}', '{"request":"x","email":"a@b.cz","privacy_notice_acknowledged":true,"website":"x"}'] as $invalid) rejects($invalid);
+rejects(json_encode(['request' => str_repeat('x', 5001), 'email' => 'a@b.cz', 'privacy_notice_acknowledged' => true], JSON_THROW_ON_ERROR));
 
 $directory = sys_get_temp_dir() . '/jolandai-test-' . bin2hex(random_bytes(4));
 $limiter = new FileRateLimiter($directory, 5, 1);

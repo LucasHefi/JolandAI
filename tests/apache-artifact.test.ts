@@ -27,5 +27,10 @@ describe('Apache deployment artifact contract', () => {
     ]) {
       expect(() => readFileSync(resolve(root, input))).not.toThrow();
     }
+
+    const privacyPage = readFileSync(resolve(root, 'public/ochrana-osobnich-udaju/index.html'), 'utf8');
+    expect(privacyPage).toContain('WORKING DRAFT / NOT FINAL LEGAL TEXT');
+    expect(privacyPage).toContain('<h1>Ochrana osobních údajů</h1>');
+    expect(privacyPage).toContain('l.hefner@mediamaker.cz');
   });
 });

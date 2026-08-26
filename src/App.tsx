@@ -111,7 +111,7 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [details, setDetails] = useState('');
-  const [consent, setConsent] = useState(false);
+  const [privacyNoticeAcknowledged, setPrivacyNoticeAcknowledged] = useState(false);
   const [message, setMessage] = useState('');
   const [contactOpen, setContactOpen] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -306,18 +306,18 @@ export default function App() {
   async function sendLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email.trim()) {
-      setMessage('Doplňte e-mail a potvrďte souhlas s přípravou odpovědi.');
+      setMessage('Doplňte e-mail a potvrďte seznámení s informacemi o zpracování osobních údajů.');
       return;
     }
     if (!isValidEmail(email)) {
       setMessage('Zadejte prosím platný e-mail, například vas@email.cz.');
       return;
     }
-    if (!consent) {
-      setMessage('Doplňte e-mail a potvrďte souhlas s přípravou odpovědi.');
+    if (!privacyNoticeAcknowledged) {
+      setMessage('Doplňte e-mail a potvrďte seznámení s informacemi o zpracování osobních údajů.');
       return;
     }
-    const payload: LeadPayload = { request, email, consent: true };
+    const payload: LeadPayload = { request, email, privacy_notice_acknowledged: true };
     if (phone.trim()) payload.phone = phone;
     if (details.trim()) payload.details = details;
     setStep('submitting');
@@ -342,7 +342,7 @@ export default function App() {
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
         <div className="form-card"><div className="card-top"><span className="status-dot" /> <span>ZAČNĚME KONKRÉTNĚ</span><span className="step-label">{contactStep ? '02 / 02' : '01 / 02'}</span></div>
           {step === 'sent' ? <div className="result"><p className="eyebrow">PŘIJATO</p><h2>Děkujeme za důvěru.</h2><p>Požadavek jsme přijali. Ozveme se, jakmile bude odpověď potvrzena.</p></div> : <form onSubmit={step === 'idle' ? continueToContact : sendLead} noValidate>
-             {step === 'idle' ? <><label htmlFor="request">Co potřebujete posunout?</label><textarea id="request" value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Například: Chci automatizovat zpracování poptávek…" aria-describedby="request-help request-error" aria-invalid={Boolean(message)} /><span id="request-help" className="help">Stačí pár vět. Společně najdeme první krok.</span><button type="submit" disabled={!request.trim()} aria-disabled={!request.trim()}>Pokračovat <span aria-hidden="true">↗</span></button></> : <><label htmlFor="email">Kam vám můžeme napsat?</label><input ref={emailInputRef} id="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vas@email.cz" aria-describedby="contact-help contact-error" /><label htmlFor="phone">Telefon <small>VOLITELNÉ</small></label><input id="phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+420 000 000 000" /><label htmlFor="details">Ještě něco důležitého? <small>VOLITELNÉ</small></label><textarea id="details" value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Kontext, termín nebo otázka…" /><label className="consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> <span>Souhlasím s použitím těchto údajů pro přípravu odpovědi na můj požadavek.</span></label><span id="contact-help" className="help">Toto je přípravný text k souhlasu, finální znění doplníme před spuštěním služby.</span><button type="submit" disabled={step === 'submitting'}>{step === 'submitting' ? 'Odesíláme…' : 'Odeslat požadavek'} <span aria-hidden="true">↗</span></button></>}
+             {step === 'idle' ? <><label htmlFor="request">Co potřebujete posunout?</label><textarea id="request" value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Například: Chci automatizovat zpracování poptávek…" aria-describedby="request-help request-error" aria-invalid={Boolean(message)} /><span id="request-help" className="help">Stačí pár vět. Společně najdeme první krok.</span><button type="submit" disabled={!request.trim()} aria-disabled={!request.trim()}>Pokračovat <span aria-hidden="true">↗</span></button></> : <><label htmlFor="email">Kam vám můžeme napsat?</label><input ref={emailInputRef} id="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vas@email.cz" aria-describedby="contact-help contact-error" /><label htmlFor="phone">Telefon <small>VOLITELNÉ</small></label><input id="phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+420 000 000 000" /><label htmlFor="details">Ještě něco důležitého? <small>VOLITELNÉ</small></label><textarea id="details" value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Kontext, termín nebo otázka…" /><label className="privacy-notice" htmlFor="privacy-notice-acknowledged"><input id="privacy-notice-acknowledged" type="checkbox" required checked={privacyNoticeAcknowledged} onChange={(event) => setPrivacyNoticeAcknowledged(event.target.checked)} /> <span>Seznámil/a jsem se s informacemi o zpracování osobních údajů.</span></label><span id="contact-help" className="help privacy-notice-help">Pracovní návrh, nikoli finální právní text. <a href="./ochrana-osobnich-udaju/">Přečíst informace o zpracování osobních údajů</a>; před zveřejněním je nutná finální kontrola.</span><button type="submit" disabled={step === 'submitting'}>{step === 'submitting' ? 'Odesíláme…' : 'Odeslat požadavek'} <span aria-hidden="true">↗</span></button></>}
             {message && <p id={step === 'idle' ? 'request-error' : 'contact-error'} className="form-message" role="alert">{message}</p>}
           </form>}
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}

@@ -3,7 +3,7 @@ export type LeadPayload = {
   email: string;
   phone?: string;
   details?: string;
-  consent: true;
+  privacy_notice_acknowledged: true;
 };
 
 export type LeadResult = { status: 'sent'; reference?: string };

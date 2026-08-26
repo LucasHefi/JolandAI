@@ -35,12 +35,12 @@ final class LeadValidator
         if (!is_array($data) || array_is_list($data)) {
             throw new LeadValidationException();
         }
-        foreach (['request', 'email', 'consent'] as $key) {
+        foreach (['request', 'email', 'privacy_notice_acknowledged'] as $key) {
             if (!array_key_exists($key, $data)) {
                 throw new LeadValidationException();
             }
         }
-        if (!is_string($data['request']) || !is_string($data['email']) || $data['consent'] !== true) {
+        if (!is_string($data['request']) || !is_string($data['email']) || $data['privacy_notice_acknowledged'] !== true) {
             throw new LeadValidationException();
         }
         foreach (['phone', 'details', 'website'] as $key) {
