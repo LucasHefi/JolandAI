@@ -84,6 +84,32 @@ describe('landing request flow', () => {
     expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
   });
 
+  it('shows the exact privacy-notice acknowledgement and sends the renamed field with existing fields', async () => {
+    mockedSubmitLead.mockResolvedValueOnce({ status: 'sent' });
+    input('request', 'Automatizace poptávek');
+    submit();
+    input('email', 'a@b.cz');
+    input('phone', '+420 123 456 789');
+    input('details', 'Důležitý kontext');
+    const checkbox = container.querySelector<HTMLInputElement>('#privacy-notice-acknowledged');
+    if (!checkbox) throw new Error('Missing privacy acknowledgement');
+    expect(checkbox.required).toBe(true);
+    expect(checkbox.parentElement?.textContent?.trim()).toBe('Seznámil/a jsem se s informacemi o zpracování osobních údajů.');
+    expect(container.querySelector('label[for="privacy-notice-acknowledged"]')).toBe(checkbox.parentElement);
+    expect(container.querySelector('a[href="./ochrana-osobnich-udaju/"]')?.textContent).toBe('Přečíst informace o zpracování osobních údajů');
+    expect(container.querySelector('.privacy-notice-help')?.textContent).toContain('Pracovní návrh, nikoli finální právní text.');
+    flushSync(() => checkbox.click());
+    submit();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(mockedSubmitLead).toHaveBeenCalledWith({
+      request: 'Automatizace poptávek',
+      email: 'a@b.cz',
+      phone: '+420 123 456 789',
+      details: 'Důležitý kontext',
+      privacy_notice_acknowledged: true,
+    });
+  });
+
   it('renders the interactive seven-stage AI narrative with current and future markers', () => {
     const timeline = container.querySelector<HTMLElement>('.timeline');
     expect(timeline?.querySelector('h2')?.textContent).toContain('Od asistence k řízené autonomii');
@@ -455,12 +481,13 @@ describe('landing request flow', () => {
     expect(matchMedia).toHaveBeenCalled();
   });
 
-  it('blocks contact submission when email or consent is missing', () => {
+  it('blocks contact submission when email or privacy information acknowledgement is missing', () => {
     input('request', 'Automatizace');
     submit();
     input('email', 'a@b.cz');
     submit();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('souhlas');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('informacemi o zpracování osobních údajů');
+    expect(container.querySelector('[role="alert"]')?.textContent).not.toContain('souhlas');
     expect(mockedSubmitLead).not.toHaveBeenCalled();
   });
 
@@ -469,7 +496,7 @@ describe('landing request flow', () => {
     submit();
     input('email', 'not-an-email');
     const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (!checkbox) throw new Error('Missing consent');
+    if (!checkbox) throw new Error('Missing privacy acknowledgement');
     flushSync(() => checkbox.click());
     submit();
     expect(mockedSubmitLead).not.toHaveBeenCalled();
@@ -486,7 +513,7 @@ describe('landing request flow', () => {
     input('email', 'a@b.cz');
     flushSync(() => {
       const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-      if (!checkbox) throw new Error('Missing consent');
+      if (!checkbox) throw new Error('Missing privacy acknowledgement');
       checkbox.click();
     });
     submit();
