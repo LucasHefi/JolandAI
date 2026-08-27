@@ -243,10 +243,10 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 @keyframes mesh-cell-breathe { 0%, 100% { opacity: .38; transform: scale(1); } 50% { opacity: .56; transform: scale(1.008); } }
 @keyframes mesh-signal-travel { to { stroke-dashoffset: -45; } }
 .mesh-particles { fill: var(--accent-warm); opacity: .8; }
-.mesh-particle { filter: drop-shadow(0 0 4px rgb(255 173 104 / 70%)); animation: particle-twinkle 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.mesh-particle { --particle-dx: 0px; --particle-dy: 0px; --particle-scale: 1; --particle-focus: 0; opacity: calc(.22 + var(--particle-focus) * .72); filter: drop-shadow(0 0 3px rgb(255 173 104 / 58%)); transform: translate3d(var(--particle-dx), var(--particle-dy), 0) scale(var(--particle-scale)); transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out, opacity .2s ease-out; animation: particle-twinkle 4.5s ease-in-out infinite; }
 .mesh-particle:nth-child(3n) { fill: var(--coral); animation-delay: -1.5s; }
 .mesh-particle:nth-child(3n + 1) { animation-delay: -3s; }
-@keyframes particle-twinkle { 0%, 100% { opacity: .2; transform: scale(.7); } 45% { opacity: .95; transform: scale(1.35); } 70% { opacity: .55; transform: scale(1); } }
+@keyframes particle-twinkle { 0%, 100% { filter: drop-shadow(0 0 2px rgb(255 173 104 / 38%)); } 50% { filter: drop-shadow(0 0 7px rgb(255 173 104 / 88%)); } }
 .timeline-progress-rail { position: absolute; z-index: 4; top: var(--timeline-rail-top, 0px); left: calc(var(--timeline-rail-left, 10px) - 1px); width: 2px; height: var(--timeline-rail-height, 100%); background: rgb(255 173 104 / 22%); pointer-events: none; }
 .timeline-progress { display: block; width: 100%; height: var(--timeline-progress-px, 0px); background: var(--coral); transform-origin: top; }
 .timeline-list { position: relative; z-index: 3; display: grid; gap: 0; margin: 0; padding: 0 0 0 30px; list-style: none; }

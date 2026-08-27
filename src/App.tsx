@@ -149,6 +149,7 @@ export default function App() {
   const milestoneRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const timelineRef = useRef<HTMLElement>(null);
   const networkRef = useRef<SVGSVGElement>(null);
+  const particleRefs = useRef<(SVGCircleElement | null)[]>([]);
   const [activeStage, setActiveStage] = useState(3);
 
   useEffect(() => {
@@ -272,12 +273,43 @@ export default function App() {
     let frame: number | undefined;
     let pointerX = 0.5;
     let pointerY = 0.5;
+    let pointerActive = false;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
+    const paintParticles = () => {
+      const cursorX = pointerX * 420;
+      const cursorY = pointerY * 560;
+      particleRefs.current.forEach((particle, index) => {
+        if (!particle) return;
+        if (!pointerActive) {
+          particle.style.setProperty('--particle-dx', '0px');
+          particle.style.setProperty('--particle-dy', '0px');
+          particle.style.setProperty('--particle-scale', '1');
+          particle.style.setProperty('--particle-focus', '0');
+          return;
+        }
+        const origin = meshParticlePositions[index];
+        if (!origin) return;
+        const deltaX = cursorX - origin.x;
+        const deltaY = cursorY - origin.y;
+        const distance = Math.hypot(deltaX, deltaY);
+        const influence = Math.max(0, 1 - distance / 190);
+        const safeDistance = Math.max(distance, 1);
+        const attraction = influence * 24;
+        const orbit = influence * 8;
+        const offsetX = (deltaX / safeDistance) * attraction - (deltaY / safeDistance) * orbit;
+        const offsetY = (deltaY / safeDistance) * attraction + (deltaX / safeDistance) * orbit;
+        particle.style.setProperty('--particle-dx', `${offsetX.toFixed(2)}px`);
+        particle.style.setProperty('--particle-dy', `${offsetY.toFixed(2)}px`);
+        particle.style.setProperty('--particle-scale', (1 + influence * 0.9).toFixed(3));
+        particle.style.setProperty('--particle-focus', influence.toFixed(3));
+      });
+    };
     const schedulePointerPaint = () => {
       if (frame !== undefined || typeof window.requestAnimationFrame === 'undefined') {
         if (typeof window.requestAnimationFrame === 'undefined') {
           timeline.style.setProperty('--pointer-x', pointerX.toFixed(3));
           timeline.style.setProperty('--pointer-y', pointerY.toFixed(3));
+          paintParticles();
         }
         return;
       }
@@ -285,6 +317,7 @@ export default function App() {
         frame = undefined;
         timeline.style.setProperty('--pointer-x', pointerX.toFixed(3));
         timeline.style.setProperty('--pointer-y', pointerY.toFixed(3));
+        paintParticles();
       });
     };
     const onPointerMove = (event: PointerEvent) => {
@@ -292,11 +325,13 @@ export default function App() {
       const bounds = timeline.getBoundingClientRect();
       pointerX = clamp((event.clientX - bounds.left) / Math.max(bounds.width, 1));
       pointerY = clamp((event.clientY - bounds.top) / Math.max(bounds.height, 1));
+      pointerActive = true;
       schedulePointerPaint();
     };
     const onPointerLeave = () => {
       pointerX = 0.5;
       pointerY = 0.5;
+      pointerActive = false;
       schedulePointerPaint();
     };
 
@@ -411,7 +446,7 @@ export default function App() {
                 {meshNodePositions.map((position, index) => <g key={`node-${index}`} className="mesh-node" data-stage={index} data-active={index === activeStage ? 'true' : 'false'}><circle className="mesh-node-halo" cx={position.x} cy={position.y} r="13" /><circle className="mesh-node-core" cx={position.x} cy={position.y} r="4.5" /></g>)}
               </g>
               <g className="mesh-layer mesh-particles">
-                {meshParticlePositions.map((particle, index) => <circle key={`particle-${index}`} className="mesh-particle" cx={particle.x} cy={particle.y} r={particle.r} />)}
+                {meshParticlePositions.map((particle, index) => <circle key={`particle-${index}`} ref={(element) => { particleRefs.current[index] = element; }} className="mesh-particle" cx={particle.x} cy={particle.y} r={particle.r} />)}
               </g>
             </svg>
              <ol className="timeline-list">

@@ -487,12 +487,17 @@ describe('landing request flow', () => {
     frameCallbacks.shift()?.(performance.now());
     expect(timeline.style.getPropertyValue('--pointer-x')).toBe('0.875');
     expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.583');
+    const nearbyParticle = timeline.querySelector<SVGCircleElement>('.mesh-particle:nth-child(16)');
+    expect(nearbyParticle?.style.getPropertyValue('--particle-focus')).not.toBe('0');
+    expect(nearbyParticle?.style.getPropertyValue('--particle-dx')).not.toBe('0px');
 
     timeline.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }));
     expect(requestFrame).toHaveBeenCalledTimes(2);
     frameCallbacks.shift()?.(performance.now());
     expect(timeline.style.getPropertyValue('--pointer-x')).toBe('0.500');
     expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.500');
+    expect(nearbyParticle?.style.getPropertyValue('--particle-focus')).toBe('0');
+    expect(nearbyParticle?.style.getPropertyValue('--particle-dx')).toBe('0px');
 
     timeline.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 1000, clientY: -50 }));
     expect(requestFrame).toHaveBeenCalledTimes(3);
