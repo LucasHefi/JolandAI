@@ -112,7 +112,7 @@ export function deriveRoadmapSceneState(
     && scrollPosition >= promotionStart
     && stageCenters[terminalStage] !== null && Number.isFinite(stageCenters[terminalStage])) {
     const terminalFraction = Math.max(0, Math.min(1, (scrollPosition - promotionStart) / boundedTail));
-    const promotedIndex = Math.round(terminalFraction * terminalStage);
+    const promotedIndex = Math.min(terminalStage, Math.floor(terminalFraction * (terminalStage + 1)));
     activeStage = Math.max(activeStage, promotedIndex);
   }
   if (activeStage < 0) return { activeStage: -1, progress: 0 };
@@ -238,7 +238,7 @@ export default function App() {
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const scrollPosition = Math.max(0, Math.min(maxScroll, window.scrollY));
       const terminalPromotionTail = maxScroll > 0
-        ? Math.min(Math.max(window.innerHeight * 0.25, 1), maxScroll * 0.25)
+        ? Math.min(Math.max(window.innerHeight * 0.75, 1), maxScroll * 0.75)
         : 0;
 
       const stageCenters: (number | null)[] = [];
@@ -480,9 +480,10 @@ export default function App() {
        </div>
        </section>
          <section ref={timelineRef} className="timeline roadmap-scene" data-story-stage={Math.max(0, activeStage)} aria-labelledby="timeline-title">
-           <div className="roadmap-ambient" aria-hidden="true"><span className="story-aura story-aura-one" /><span className="story-aura story-aura-two" /><span className="story-scanline" /><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
+           <div className="roadmap-ambient" aria-hidden="true"><span className="story-aura story-aura-one" /><span className="story-aura story-aura-two" /><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
            <div className="timeline-heading timeline-spotlight roadmap-foreground"><span className="story-stage-halo" aria-hidden="true" /><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Orchestrace pod lidským dohledem: lidé nastavují hranice, schvalují výjimky a nesou odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p><p className="timeline-story-readout" aria-live="polite"><span>AKTUÁLNÍ KAPITOLA · {storyStage.marker || 'TECHNOLOGIE'}</span><strong>{storyStage.title}</strong><em>{storyStage.description}</em></p></div>
            <div className="timeline-stage-wrap roadmap-foreground">
+             <span className="story-scanline" aria-hidden="true" />
              <div className="roadmap-readability-veil" aria-hidden="true" />
              <div className="roadmap-agent-core" aria-hidden="true"><span className="agent-core-ring agent-core-ring-outer" /><span className="agent-core-ring agent-core-ring-inner" /><span className="agent-core-pulse" /></div>
              <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
