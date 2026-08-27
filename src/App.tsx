@@ -288,6 +288,8 @@ export default function App() {
       timeline.style.setProperty('--timeline-rail-left', `${Math.max(0, railLeft)}px`);
       timeline.style.setProperty('--timeline-progress', `${sceneState.progress * 100}%`);
       timeline.style.setProperty('--timeline-progress-px', `${railHeight * sceneState.progress}px`);
+      timeline.style.setProperty('--story-progress', sceneState.progress.toFixed(3));
+      timeline.style.setProperty('--story-stage', String(Math.max(0, sceneState.activeStage)));
       if (network && !motionQuery?.matches) {
         const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
         const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
@@ -477,8 +479,8 @@ export default function App() {
        </div>
        </section>
          <section ref={timelineRef} className="timeline roadmap-scene" aria-labelledby="timeline-title">
-           <div className="roadmap-ambient" aria-hidden="true"><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
-           <div className="timeline-heading timeline-spotlight roadmap-foreground"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Orchestrace pod lidským dohledem: lidé nastavují hranice, schvalují výjimky a nesou odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p></div>
+           <div className="roadmap-ambient" aria-hidden="true"><span className="story-aura story-aura-one" /><span className="story-aura story-aura-two" /><span className="story-scanline" /><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
+           <div className="timeline-heading timeline-spotlight roadmap-foreground"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Orchestrace pod lidským dohledem: lidé nastavují hranice, schvalují výjimky a nesou odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p><p className="timeline-story-readout" aria-live="polite"><span>AKTUÁLNÍ KAPITOLA</span>{narrativeStages[Math.max(0, activeStage)]?.title}</p></div>
            <div className="timeline-stage-wrap roadmap-foreground">
              <div className="roadmap-readability-veil" aria-hidden="true" />
              <div className="roadmap-agent-core" aria-hidden="true"><span className="agent-core-ring agent-core-ring-outer" /><span className="agent-core-ring agent-core-ring-inner" /><span className="agent-core-pulse" /></div>

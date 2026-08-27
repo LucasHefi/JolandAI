@@ -139,6 +139,7 @@ describe('landing request flow', () => {
     expect(timeline?.textContent).toContain('DNES / SOUČASNÁ ÚROVEŇ');
     expect(timeline?.textContent).toContain('BUDOUCÍ SMĚR');
     expect(timeline?.textContent).toContain('oprávněními, auditem a eskalací');
+    expect(timeline?.querySelector('.timeline-story-readout')?.textContent).toContain('AKTUÁLNÍ KAPITOLA');
     expect(timeline?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(timeline?.querySelector('.timeline-progress-rail .timeline-progress')).not.toBeNull();
     expect(timeline?.querySelector('.timeline-spotlight')).not.toBeNull();
@@ -184,6 +185,7 @@ describe('landing request flow', () => {
     expect(requestFrame).toHaveBeenCalledTimes(1);
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
     expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Orchestrace pod dohledem');
+    expect(timeline.style.getPropertyValue('--story-stage')).toBe('4');
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
 
     stages[3].getBoundingClientRect = vi.fn(() => rectangle(330));
@@ -192,6 +194,7 @@ describe('landing request flow', () => {
     expect(requestFrame).toHaveBeenCalledTimes(2);
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
     expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.style.getPropertyValue('--story-stage')).toBe('3');
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
   });

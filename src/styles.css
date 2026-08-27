@@ -255,6 +255,8 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline {
   --pointer-x: .5;
   --pointer-y: .5;
+  --story-progress: .5;
+  --story-stage: 3;
   width: min(1160px, 100%);
   position: relative;
   isolation: isolate;
@@ -269,7 +271,11 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
   box-shadow: 0 30px 100px rgb(0 0 0 / 35%), inset 0 1px rgb(255 255 255 / 7%);
 }
 .roadmap-ambient, .roadmap-readability-veil, .roadmap-agent-core { position: absolute; pointer-events: none; }
-.roadmap-ambient { z-index: -2; inset: 0; overflow: hidden; border-radius: inherit; opacity: .8; background: radial-gradient(ellipse at 78% 12%, rgb(230 106 76 / 16%), transparent 35%), radial-gradient(ellipse at 20% 85%, rgb(240 90 79 / 10%), transparent 36%); }
+.roadmap-ambient { z-index: -2; inset: 0; overflow: hidden; border-radius: inherit; opacity: .8; background: radial-gradient(ellipse at calc(74% + (var(--story-progress) - .5) * 18%) 12%, rgb(230 106 76 / 18%), transparent 35%), radial-gradient(ellipse at calc(20% - (var(--story-progress) - .5) * 20%) 85%, rgb(240 90 79 / 10%), transparent 36%); transition: background .45s ease-out; }
+.story-aura { position: absolute; display: block; border-radius: 50%; filter: blur(28px); mix-blend-mode: screen; transform-origin: center; transition: transform .5s ease-out, opacity .5s ease-out; }
+.story-aura-one { width: 66%; height: 54%; right: -18%; top: calc(7% + var(--story-progress) * 16%); opacity: calc(.12 + var(--story-progress) * .14); background: conic-gradient(from 205deg, transparent 0 20%, rgb(248 84 68 / 70%) 33%, rgb(255 172 99 / 60%) 52%, transparent 72%); transform: rotate(calc(-18deg + var(--story-progress) * 20deg)) translate3d(calc((var(--pointer-x) - .5) * 22px), calc((var(--pointer-y) - .5) * 14px), 0); }
+.story-aura-two { width: 58%; height: 44%; left: -20%; top: calc(48% - var(--story-progress) * 22%); opacity: calc(.08 + (1 - var(--story-progress)) * .12); background: radial-gradient(ellipse, rgb(198 48 70 / 65%), transparent 68%); transform: translate3d(calc((var(--pointer-x) - .5) * -18px), calc((var(--pointer-y) - .5) * -10px), 0); }
+.story-scanline { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--story-progress) * 100%); height: 1px; opacity: .35; background: linear-gradient(90deg, transparent, rgb(255 190 121 / 85%) 35%, rgb(240 90 79 / 85%) 68%, transparent); box-shadow: 0 0 22px rgb(255 145 83 / 55%); transition: top .28s ease-out; }
 .ambient-orbit { position: absolute; border: 1px solid rgb(255 173 104 / 14%); border-radius: 50%; transform: translate3d(calc((var(--pointer-x) - .5) * -14px), calc((var(--pointer-y) - .5) * -10px), 0); transition: transform .3s ease; }
 .ambient-orbit-wide { width: 760px; height: 760px; right: -330px; top: -300px; }
 .ambient-orbit-tight { width: 390px; height: 390px; right: -115px; top: -110px; border-color: rgb(230 106 76 / 18%); }
@@ -281,6 +287,8 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline-current-level { margin-top: 28px; padding: 14px 0 0 15px; border-left: 2px solid var(--coral); font-size: .78rem; }
 .timeline-current-level-label { display: block; margin-bottom: 6px; color: var(--coral); font-size: .62rem; font-weight: 750; letter-spacing: .13em; }
 .timeline-active-count { margin-top: 28px; color: var(--text) !important; font-size: .65rem; font-weight: 750; letter-spacing: .14em; }
+.timeline-story-readout { display: grid; gap: 5px; margin-top: 22px; padding-top: 13px; border-top: 1px solid rgb(255 173 104 / 22%); color: var(--accent-warm) !important; font-size: .76rem; letter-spacing: .04em; }
+.timeline-story-readout span { color: var(--muted); font-size: .58rem; font-weight: 750; letter-spacing: .15em; }
 .timeline-stage-wrap { position: relative; min-width: 0; }
 .roadmap-readability-veil { z-index: 1; inset: -2% -8%; background: linear-gradient(90deg, rgb(10 17 18 / 99%) 0%, rgb(10 17 18 / 93%) 42%, rgb(10 17 18 / 68%) 75%, transparent 100%); filter: blur(12px); }
 .roadmap-agent-core { z-index: 0; width: min(88%, 600px); aspect-ratio: 1 / 1.45; right: -8%; top: 4%; opacity: .55; transform: translate3d(calc((var(--pointer-x) - .5) * 16px), calc((var(--pointer-y) - .5) * 12px), 0) rotate(calc((var(--pointer-x) - .5) * 2deg)); transform-origin: center; transition: transform .3s ease; }
@@ -290,12 +298,12 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .agent-core-pulse { width: 16%; aspect-ratio: 1; top: 42%; left: 45%; background: rgb(224 82 82 / 35%); box-shadow: 0 0 40px rgb(224 82 82 / 30%); }
 .timeline-network { position: absolute; z-index: 0; inset: 0 -7% 0 auto; width: 88%; height: 100%; overflow: visible; opacity: .62; pointer-events: none; transform: translate3d(calc((var(--pointer-x) - .5) * 22px), calc(clamp(-18px, var(--network-shift, 0px), 18px) + (var(--pointer-y) - .5) * 14px), 0) rotate(calc((var(--pointer-x) - .5) * 1.5deg)); transform-origin: center; transition: transform .3s ease; }
 .timeline-network .mesh-layer { transform-box: fill-box; transform-origin: center; }
-.timeline-network .mesh-cells { fill: var(--mesh-red); opacity: .5; animation: mesh-cell-breathe 18s ease-in-out infinite; }
+.timeline-network .mesh-cells { fill: var(--mesh-red); opacity: calc(.28 + var(--story-progress) * .3); animation: mesh-cell-breathe 18s ease-in-out infinite; transform: translate3d(calc((var(--story-progress) - .5) * -28px), calc((var(--story-progress) - .5) * 18px), 0); transition: opacity .45s ease-out, transform .45s ease-out; }
 .timeline-network .mesh-cell { stroke: var(--mesh-peach); stroke-width: .8; vector-effect: non-scaling-stroke; }
 .timeline-network .mesh-edges { fill: none; opacity: .58; }
 .timeline-network .mesh-edge { stroke: var(--mesh-peach); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.timeline-network .mesh-signals { fill: none; opacity: .78; }
-.timeline-network .mesh-signal { stroke: var(--mesh-peach); stroke-width: 1.5; stroke-dasharray: 2 13; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: mesh-signal-travel 12s linear infinite; }
+.timeline-network .mesh-signals { fill: none; opacity: calc(.56 + var(--story-progress) * .34); transition: opacity .45s ease-out; }
+.timeline-network .mesh-signal { stroke: var(--mesh-peach); stroke-width: 1.5; stroke-dasharray: 2 13; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: mesh-signal-travel calc(15s - var(--story-progress) * 6s) linear infinite; }
 .timeline-network .mesh-signal-2 { stroke: var(--mesh-red); animation-delay: -4s; }
 .timeline-network .mesh-signal-3 { animation-delay: -8s; }
 .timeline-network .mesh-signal[data-active="true"] { stroke: var(--coral); stroke-width: 2.2; opacity: 1; }
@@ -306,7 +314,7 @@ button:disabled { color: rgb(255 255 255 / 55%); background: rgb(224 82 82 / 35%
 .timeline-network .mesh-node[data-active="true"] .mesh-node-core { fill: var(--coral); opacity: 1; }
 @keyframes mesh-cell-breathe { 0%, 100% { opacity: .38; transform: scale(1); } 50% { opacity: .56; transform: scale(1.008); } }
 @keyframes mesh-signal-travel { to { stroke-dashoffset: -45; } }
-.mesh-particles { fill: var(--accent-warm); opacity: .8; }
+.mesh-particles { fill: var(--accent-warm); opacity: calc(.58 + var(--story-progress) * .3); transform: translate3d(calc((var(--story-progress) - .5) * 34px), calc((var(--story-progress) - .5) * -22px), 0) rotate(calc((var(--story-progress) - .5) * 5deg)); transform-origin: center; transition: transform .45s ease-out, opacity .45s ease-out; }
 .mesh-particle { --particle-dx: 0px; --particle-dy: 0px; --particle-scale: 1; --particle-focus: 0; opacity: calc(.22 + var(--particle-focus) * .72); filter: drop-shadow(0 0 3px rgb(255 173 104 / 58%)); transform: translate3d(var(--particle-dx), var(--particle-dy), 0) scale(var(--particle-scale)); transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out, opacity .2s ease-out; animation: particle-twinkle 4.5s ease-in-out infinite; }
 .mesh-particle:nth-child(3n) { fill: var(--coral); animation-delay: -1.5s; }
 .mesh-particle:nth-child(3n + 1) { animation-delay: -3s; }
