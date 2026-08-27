@@ -429,6 +429,7 @@ describe('landing request flow', () => {
     expect(scene.querySelector('.roadmap-agent-core')).not.toBeNull();
     expect(scene.querySelector('.roadmap-ambient')).not.toBeNull();
     expect(scene.querySelector('.roadmap-readability-veil')).not.toBeNull();
+    expect(container.querySelector('.ambient-backdrop')).not.toBeNull();
   });
 
   it('keeps product level, future direction and viewport activity distinct', () => {

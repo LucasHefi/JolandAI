@@ -150,7 +150,62 @@ export default function App() {
   const timelineRef = useRef<HTMLElement>(null);
   const networkRef = useRef<SVGSVGElement>(null);
   const particleRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const pageShellRef = useRef<HTMLElement>(null);
   const [activeStage, setActiveStage] = useState(3);
+
+  useEffect(() => {
+    const pageShell = pageShellRef.current;
+    if (!pageShell || typeof window.matchMedia !== 'function') return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fineHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (reducedMotion.matches || !fineHover.matches) return;
+
+    let frame: number | undefined;
+    let pointerX = 0.5;
+    let pointerY = 0.28;
+    let pointerActive = false;
+    const clamp = (value: number) => Math.max(0, Math.min(1, value));
+    const paint = () => {
+      pageShell.style.setProperty('--page-pointer-x', pointerX.toFixed(3));
+      pageShell.style.setProperty('--page-pointer-y', pointerY.toFixed(3));
+      pageShell.style.setProperty('--page-pointer-active', pointerActive ? '1' : '0');
+    };
+    const schedulePaint = () => {
+      if (frame !== undefined || typeof window.requestAnimationFrame === 'undefined') {
+        if (typeof window.requestAnimationFrame === 'undefined') paint();
+        return;
+      }
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        paint();
+      });
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      if (event.target instanceof Element && event.target.closest('.timeline')) return;
+      const bounds = pageShell.getBoundingClientRect();
+      pointerX = clamp((event.clientX - bounds.left) / Math.max(bounds.width, 1));
+      pointerY = clamp((event.clientY - bounds.top) / Math.max(bounds.height, 1));
+      pointerActive = true;
+      schedulePaint();
+    };
+    const onPointerLeave = (event: PointerEvent) => {
+      if (event.target !== pageShell) return;
+      pointerX = 0.5;
+      pointerY = 0.28;
+      pointerActive = false;
+      schedulePaint();
+    };
+
+    pageShell.addEventListener('pointermove', onPointerMove, { passive: true });
+    pageShell.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    paint();
+    return () => {
+      pageShell.removeEventListener('pointermove', onPointerMove);
+      pageShell.removeEventListener('pointerleave', onPointerLeave);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     if (step === 'details') emailInputRef.current?.focus();
@@ -408,9 +463,8 @@ export default function App() {
   const contactStep = step !== 'idle' && step !== 'sent';
 
   return (
-    <main className="page-shell">
-      <div className="orb orb-warm" aria-hidden="true" />
-      <div className="orb orb-hot" aria-hidden="true" />
+    <main ref={pageShellRef} className="page-shell">
+      <div className="ambient-backdrop" aria-hidden="true"><span className="ambient-ribbon ambient-ribbon-one" /><span className="ambient-ribbon ambient-ribbon-two" /><span className="ambient-ribbon ambient-ribbon-three" /><span className="ambient-spark ambient-spark-one" /><span className="ambient-spark ambient-spark-two" /><span className="ambient-spark ambient-spark-three" /></div>
       <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="./">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
