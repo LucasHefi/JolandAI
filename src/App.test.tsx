@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App, { deriveRoadmapSceneState } from './App';
-import { submitLead } from './leadApi';
+import { LeadSubmissionError, submitLead } from './leadApi';
 
 vi.mock('./leadApi', async () => {
   const actual = await vi.importActual<typeof import('./leadApi')>('./leadApi');
@@ -63,6 +63,7 @@ describe('landing request flow', () => {
     if (!trigger || !panel) throw new Error('Missing contact menu');
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector<HTMLAnchorElement>('.brand')?.getAttribute('href')).toBe('./');
     expect(panel.hidden).toBe(true);
     flushSync(() => trigger.click());
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
@@ -84,20 +85,23 @@ describe('landing request flow', () => {
     expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
   });
 
-  it('shows the exact privacy-notice acknowledgement and sends the renamed field with existing fields', async () => {
+  it('shows the exact privacy-notice acknowledgement and sends the allowlisted fields with the honeypot', async () => {
     mockedSubmitLead.mockResolvedValueOnce({ status: 'sent' });
     input('request', 'Automatizace poptávek');
     submit();
     input('email', 'a@b.cz');
     input('phone', '+420 123 456 789');
     input('details', 'Důležitý kontext');
+    input('website', 'bot.example.test');
     const checkbox = container.querySelector<HTMLInputElement>('#privacy-notice-acknowledged');
     if (!checkbox) throw new Error('Missing privacy acknowledgement');
     expect(checkbox.required).toBe(true);
     expect(checkbox.parentElement?.textContent?.trim()).toBe('Seznámil/a jsem se s informacemi o zpracování osobních údajů.');
     expect(container.querySelector('label[for="privacy-notice-acknowledged"]')).toBe(checkbox.parentElement);
     expect(container.querySelector('a[href="./ochrana-osobnich-udaju/"]')?.textContent).toBe('Přečíst informace o zpracování osobních údajů');
-    expect(container.querySelector('.privacy-notice-help')?.textContent).toContain('Pracovní návrh, nikoli finální právní text.');
+    expect(container.querySelector('.privacy-notice-help')?.textContent?.trim()).toBe('Přečíst informace o zpracování osobních údajů.');
+    expect(container.querySelector<HTMLInputElement>('#website')?.tabIndex).toBe(-1);
+    expect(container.querySelector('.honeypot')?.getAttribute('aria-hidden')).toBe('true');
     flushSync(() => checkbox.click());
     submit();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -106,8 +110,19 @@ describe('landing request flow', () => {
       email: 'a@b.cz',
       phone: '+420 123 456 789',
       details: 'Důležitý kontext',
+      website: 'bot.example.test',
       privacy_notice_acknowledged: true,
     });
+  });
+
+  it('mirrors backend field limits in native controls', () => {
+    const requestField = container.querySelector<HTMLTextAreaElement>('#request');
+    expect(requestField?.maxLength).toBe(5000);
+    input('request', 'Automatizace');
+    submit();
+    expect(container.querySelector<HTMLInputElement>('#email')?.maxLength).toBe(254);
+    expect(container.querySelector<HTMLInputElement>('#phone')?.maxLength).toBe(50);
+    expect(container.querySelector<HTMLTextAreaElement>('#details')?.maxLength).toBe(5000);
   });
 
   it('renders the interactive seven-stage AI narrative with current and future markers', () => {
@@ -504,8 +519,8 @@ describe('landing request flow', () => {
   });
 
   it.each([
-    ['network failure', new Error('unavailable')],
-    ['malformed response', new Error('malformed')],
+    ['network failure', new LeadSubmissionError('unavailable')],
+    ['malformed response', new LeadSubmissionError('malformed')],
   ])('preserves input and reports honest state after %s', async (_name, failure) => {
     mockedSubmitLead.mockRejectedValueOnce(failure);
     input('request', 'Důležitý požadavek');
@@ -520,7 +535,26 @@ describe('landing request flow', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(container.querySelector('#request')).toBeNull();
     expect(container.querySelector<HTMLInputElement>('#email')?.value).toBe('a@b.cz');
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('nepodařilo potvrdit');
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/nepodařilo potvrdit|nelze potvrdit/);
     expect(container.textContent).not.toContain('Děkujeme za důvěru.');
+  });
+
+  it.each([
+    ['rate_limited', 'deset minut'],
+    ['invalid_request', 'příliš dlouhý nebo neplatný'],
+    ['timeout', 'neodpověděl včas'],
+    ['malformed', 'neplatnou odpověď'],
+  ] as const)('shows an actionable message for %s', async (code, expectedMessage) => {
+    mockedSubmitLead.mockRejectedValueOnce(new LeadSubmissionError(code));
+    input('request', 'Důležitý požadavek');
+    submit();
+    input('email', 'a@b.cz');
+    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (!checkbox) throw new Error('Missing privacy acknowledgement');
+    flushSync(() => checkbox.click());
+    submit();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(expectedMessage);
+    expect(container.querySelector<HTMLInputElement>('#email')?.value).toBe('a@b.cz');
   });
 });

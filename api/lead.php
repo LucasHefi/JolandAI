@@ -32,9 +32,12 @@ function lead_response(int $status, array $body): never
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') lead_response(405, ['status' => 'error', 'code' => 'invalid_request']);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    lead_response(405, ['status' => 'error', 'code' => 'invalid_request']);
+}
 $contentType = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));
-if ($contentType !== '' && !str_starts_with($contentType, 'application/json')) lead_response(415, ['status' => 'error', 'code' => 'invalid_request']);
+if (!str_starts_with($contentType, 'application/json')) lead_response(415, ['status' => 'error', 'code' => 'invalid_request']);
 $length = filter_var($_SERVER['CONTENT_LENGTH'] ?? null, FILTER_VALIDATE_INT);
 if ($length !== false && $length > 60000) lead_response(413, ['status' => 'error', 'code' => 'invalid_request']);
 $body = file_get_contents('php://input', false, null, 0, 60001);
@@ -50,6 +53,7 @@ try {
 } catch (LeadValidationException) {
     lead_response(422, ['status' => 'error', 'code' => 'invalid_request']);
 } catch (LeadRateLimitException) {
+    header('Retry-After: 600');
     lead_response(429, ['status' => 'error', 'code' => 'rate_limited']);
 } catch (LeadConfigurationException) {
     lead_response(500, ['status' => 'error', 'code' => 'misconfigured']);

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { LeadPayload, submitLead } from './leadApi';
+import { LeadPayload, LeadSubmissionError, submitLead } from './leadApi';
 
 type Step = 'idle' | 'details' | 'submitting' | 'sent' | 'unavailable' | 'error';
 
@@ -111,6 +111,7 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [details, setDetails] = useState('');
+  const [website, setWebsite] = useState('');
   const [privacyNoticeAcknowledged, setPrivacyNoticeAcknowledged] = useState(false);
   const [message, setMessage] = useState('');
   const [contactOpen, setContactOpen] = useState(false);
@@ -317,17 +318,29 @@ export default function App() {
       setMessage('Doplňte e-mail a potvrďte seznámení s informacemi o zpracování osobních údajů.');
       return;
     }
-    const payload: LeadPayload = { request, email, privacy_notice_acknowledged: true };
-    if (phone.trim()) payload.phone = phone;
-    if (details.trim()) payload.details = details;
+    const payload: LeadPayload = { request, email: email.trim(), privacy_notice_acknowledged: true };
+    if (phone.trim()) payload.phone = phone.trim();
+    if (details.trim()) payload.details = details.trim();
+    if (website.trim()) payload.website = website;
     setStep('submitting');
     setMessage('');
     try {
       await submitLead(payload);
       setStep('sent');
     } catch (error) {
-      setStep(error instanceof Error && error.message === 'malformed' ? 'error' : 'unavailable');
-      setMessage('Odeslání se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Vaše údaje zůstaly ve formuláři.');
+      const code = error instanceof LeadSubmissionError ? error.code : 'unavailable';
+      setStep(code === 'invalid_request' || code === 'malformed' ? 'error' : 'unavailable');
+      if (code === 'rate_limited') {
+        setMessage('Odeslali jste více požadavků v krátkém čase. Počkejte prosím deset minut a zkuste to znovu. Vaše údaje zůstaly ve formuláři.');
+      } else if (code === 'invalid_request') {
+        setMessage('Některý údaj je příliš dlouhý nebo neplatný. Zkontrolujte formulář a zkuste to znovu.');
+      } else if (code === 'timeout') {
+        setMessage('Server neodpověděl včas. Odeslání nelze potvrdit; před dalším pokusem prosím chvíli počkejte. Vaše údaje zůstaly ve formuláři.');
+      } else if (code === 'malformed') {
+        setMessage('Server vrátil neplatnou odpověď. Odeslání nelze potvrdit a vaše údaje zůstaly ve formuláři.');
+      } else {
+        setMessage('Odeslání se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Vaše údaje zůstaly ve formuláři.');
+      }
     }
   }
 
@@ -337,12 +350,12 @@ export default function App() {
     <main className="page-shell">
       <div className="orb orb-blue" aria-hidden="true" />
       <div className="orb orb-coral" aria-hidden="true" />
-      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="/">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
+      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="./">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
         <div className="form-card"><div className="card-top"><span className="status-dot" /> <span>ZAČNĚME KONKRÉTNĚ</span><span className="step-label">{contactStep ? '02 / 02' : '01 / 02'}</span></div>
           {step === 'sent' ? <div className="result"><p className="eyebrow">PŘIJATO</p><h2>Děkujeme za důvěru.</h2><p>Požadavek jsme přijali. Ozveme se, jakmile bude odpověď potvrzena.</p></div> : <form onSubmit={step === 'idle' ? continueToContact : sendLead} noValidate>
-             {step === 'idle' ? <><label htmlFor="request">Co potřebujete posunout?</label><textarea id="request" value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Například: Chci automatizovat zpracování poptávek…" aria-describedby="request-help request-error" aria-invalid={Boolean(message)} /><span id="request-help" className="help">Stačí pár vět. Společně najdeme první krok.</span><button type="submit" disabled={!request.trim()} aria-disabled={!request.trim()}>Pokračovat <span aria-hidden="true">↗</span></button></> : <><label htmlFor="email">Kam vám můžeme napsat?</label><input ref={emailInputRef} id="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vas@email.cz" aria-describedby="contact-help contact-error" /><label htmlFor="phone">Telefon <small>VOLITELNÉ</small></label><input id="phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+420 000 000 000" /><label htmlFor="details">Ještě něco důležitého? <small>VOLITELNÉ</small></label><textarea id="details" value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Kontext, termín nebo otázka…" /><label className="privacy-notice" htmlFor="privacy-notice-acknowledged"><input id="privacy-notice-acknowledged" type="checkbox" required checked={privacyNoticeAcknowledged} onChange={(event) => setPrivacyNoticeAcknowledged(event.target.checked)} /> <span>Seznámil/a jsem se s informacemi o zpracování osobních údajů.</span></label><span id="contact-help" className="help privacy-notice-help">Pracovní návrh, nikoli finální právní text. <a href="./ochrana-osobnich-udaju/">Přečíst informace o zpracování osobních údajů</a>; před zveřejněním je nutná finální kontrola.</span><button type="submit" disabled={step === 'submitting'}>{step === 'submitting' ? 'Odesíláme…' : 'Odeslat požadavek'} <span aria-hidden="true">↗</span></button></>}
+             {step === 'idle' ? <><label htmlFor="request">Co potřebujete posunout?</label><textarea id="request" maxLength={5000} value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Například: Chci automatizovat zpracování poptávek…" aria-describedby="request-help request-error" aria-invalid={Boolean(message)} /><span id="request-help" className="help">Stačí pár vět. Společně najdeme první krok.</span><button type="submit" disabled={!request.trim()} aria-disabled={!request.trim()}>Pokračovat <span aria-hidden="true">↗</span></button></> : <><label htmlFor="email">Kam vám můžeme napsat?</label><input ref={emailInputRef} id="email" type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vas@email.cz" aria-describedby="contact-help contact-error" aria-invalid={Boolean(message)} /><label htmlFor="phone">Telefon <small>VOLITELNÉ</small></label><input id="phone" type="tel" maxLength={50} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+420 000 000 000" /><label htmlFor="details">Ještě něco důležitého? <small>VOLITELNÉ</small></label><textarea id="details" maxLength={5000} value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Kontext, termín nebo otázka…" /><div className="honeypot" aria-hidden="true"><label htmlFor="website">Webová stránka</label><input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></div><label className="privacy-notice" htmlFor="privacy-notice-acknowledged"><input id="privacy-notice-acknowledged" type="checkbox" required checked={privacyNoticeAcknowledged} onChange={(event) => setPrivacyNoticeAcknowledged(event.target.checked)} /> <span>Seznámil/a jsem se s informacemi o zpracování osobních údajů.</span></label><span id="contact-help" className="help privacy-notice-help"><a href="./ochrana-osobnich-udaju/">Přečíst informace o zpracování osobních údajů</a>.</span><button type="submit" disabled={step === 'submitting'}>{step === 'submitting' ? 'Odesíláme…' : 'Odeslat požadavek'} <span aria-hidden="true">↗</span></button></>}
             {message && <p id={step === 'idle' ? 'request-error' : 'contact-error'} className="form-message" role="alert">{message}</p>}
           </form>}
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}

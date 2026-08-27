@@ -13,10 +13,13 @@ describe('Apache deployment artifact contract', () => {
 
     expect(script).toContain('vite build --mode apache');
     expect(script).toContain('scripts/prepare-apache.mjs');
+    expect(script).toContain('scripts/verify-apache-artifact.mjs');
 
     const rewrite = readFileSync(resolve(root, 'public/.htaccess'), 'utf8');
     expect(rewrite).toContain('RewriteRule ^api/lead/?$ api/lead.php [END]');
     expect(rewrite).toContain('RewriteCond %{REQUEST_METHOD} POST');
+    expect(rewrite).toContain('Content-Security-Policy');
+    expect(rewrite).toContain('X-Content-Type-Options');
 
     for (const input of [
       'api/lead.php',
@@ -29,8 +32,9 @@ describe('Apache deployment artifact contract', () => {
     }
 
     const privacyPage = readFileSync(resolve(root, 'public/ochrana-osobnich-udaju/index.html'), 'utf8');
-    expect(privacyPage).toContain('WORKING DRAFT / NOT FINAL LEGAL TEXT');
     expect(privacyPage).toContain('<h1>Ochrana osobních údajů</h1>');
     expect(privacyPage).toContain('l.hefner@mediamaker.cz');
+    expect(privacyPage).not.toContain('WORKING DRAFT');
+    expect(privacyPage).not.toContain('noindex');
   });
 });

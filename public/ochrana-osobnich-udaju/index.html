@@ -3,14 +3,12 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow">
-    <title>Ochrana osobních údajů — pracovní návrh</title>
+    <title>Ochrana osobních údajů — JolandAI</title>
     <style>
       :root { color-scheme: dark; --bg: #071011; --surface: #101b1c; --text: #f1f5f4; --secondary: #b7c4c2; --muted: #83918f; --blue: #9adcf2; --coral: #e05252; --border: rgb(241 245 244 / 14%); }
       * { box-sizing: border-box; }
-      body { margin: 0; min-width: 320px; color: var(--text); background: radial-gradient(circle at 85% 0%, rgb(106 174 173 / 13%), transparent 35rem), var(--bg); font: 1rem/1.65 system-ui, sans-serif; }
+      body { margin: 0; color: var(--text); background: radial-gradient(circle at 85% 0%, rgb(106 174 173 / 13%), transparent 35rem), var(--bg); font: 1rem/1.65 system-ui, sans-serif; }
       main { width: min(820px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 64px; }
-      .draft-banner { margin: 0 0 28px; padding: 15px 18px; color: #fff; background: rgb(224 82 82 / 18%); border: 1px solid rgb(224 82 82 / 58%); border-radius: 10px; font-weight: 800; letter-spacing: .04em; }
       article { padding: clamp(24px, 5vw, 52px); background: linear-gradient(145deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 4%)); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 25px 80px rgb(0 0 0 / 38%); }
       h1 { margin: 0 0 34px; font-size: clamp(2rem, 6vw, 4rem); line-height: 1; letter-spacing: -.05em; }
       h2 { margin: 32px 0 10px; color: var(--blue); font-size: 1.25rem; }
@@ -18,46 +16,43 @@
       strong { color: var(--text); }
       a { color: var(--blue); }
       ul { margin-top: 8px; padding-left: 1.4rem; color: var(--secondary); }
-      .open { padding: 12px 16px; border-left: 3px solid var(--coral); background: rgb(224 82 82 / 8%); }
       .version { margin-top: 38px; color: var(--muted); font-size: .85rem; }
       @media (max-width: 480px) { main { width: min(100% - 28px, 820px); padding-top: 24px; } article { padding: 22px 18px; } }
     </style>
   </head>
   <body>
     <main>
-      <p class="draft-banner">WORKING DRAFT / NOT FINAL LEGAL TEXT — Tento dokument je pracovní návrh a nesmí být publikován jako finální právní text.</p>
       <article>
         <h1>Ochrana osobních údajů</h1>
 
         <h2>Kdo údaje zpracovává</h2>
-        <p>Navrhovaným správcem osobních údajů je <strong>Bucifálek.cz s.r.o., IČO 08771677, se sídlem Cihelní 668/1, Nové Město, 735 06 Karviná</strong>.</p>
-        <p>Dotazy ke zpracování osobních údajů nebo žádosti týkající se vašich práv posílejte na <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a>. Role správce a konečné kontaktní údaje podléhají finální právní kontrole.</p>
+        <p>Správcem osobních údajů je <strong>Bucifálek.cz s.r.o., IČO 08771677, se sídlem Cihelní 668/1, Nové Město, 735 06 Karviná</strong>.</p>
+        <p>Dotazy ke zpracování osobních údajů nebo žádosti týkající se vašich práv posílejte na <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a>.</p>
 
         <h2>Údaje z kontaktního formuláře</h2>
         <p>Formulář může obsahovat:</p>
         <ul><li>text vašeho požadavku,</li><li>e-mailovou adresu,</li><li>volitelné telefonní číslo,</li><li>volitelné doplňující informace.</li></ul>
         <p>Údaje používáme k vyřízení poptávky, přípravě odpovědi a případné navazující komunikaci týkající se stejné poptávky. Povinné potvrzení ve formuláři znamená seznámení s těmito informacemi; nejde samo o sobě o souhlas, kterým by bylo podmíněno vyřízení poptávky.</p>
 
-        <h2>Účel a navrhovaný právní základ</h2>
+        <h2>Účel a právní základ</h2>
         <p>Účelem zpracování je reagovat na vaši poptávku, připravit odpověď a případně pokračovat v komunikaci týkající se stejné poptávky.</p>
-        <p><strong>Navržený právní základ — čl. 6 odst. 1 písm. b) GDPR:</strong> provedení opatření před případným uzavřením smlouvy na žádost subjektu údajů. Tento právní základ je pouze návrh a podléhá finálnímu právnímu posouzení. Marketing ani jiný nepovinný účel není podmínkou vyřízení poptávky; takový účel by vyžadoval samostatné, dobrovolné a odvolatelné právní oprávnění.</p>
+        <p><strong>Právní základ — čl. 6 odst. 1 písm. b) GDPR:</strong> provedení opatření před případným uzavřením smlouvy na žádost subjektu údajů. Marketing ani jiný nepovinný účel není podmínkou vyřízení poptávky; takový účel by vyžadoval samostatné, dobrovolné a odvolatelné právní oprávnění.</p>
 
         <h2>Technické zpracování a ochrana proti zneužití</h2>
-        <p>Server může zpracovat IP adresu připojení za účelem omezení opakovaných a zneužívajících požadavků. Aktuální lead adapter používá krátké rate-limit okno a ve stavovém souboru ukládá hash IP adresy a počitadlo. Lead payload se v adapteru nepersistuje jako databázový záznam.</p>
-        <p class="open">Přesná doba existence rate-limit stavu, rozsah serverových access logů a jejich doba uchování musí být ověřeny na cílovém hostingu a doplněny do finálního znění.</p>
+        <p>Server může zpracovat IP adresu připojení za účelem omezení opakovaných a zneužívajících požadavků. Lead adapter používá desetiminutové rate-limit okno a ve stavovém souboru ukládá hash IP adresy a počitadlo. Expirované stavy odstraňuje při následném provozu; lead payload se v adapteru nepersistuje jako databázový záznam.</p>
 
-        <h2>Předání, hosting a e-mail — návrh k ověření</h2>
-        <p>Po úspěšném zpracování může být poptávka předána na kontaktní schránku <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a> prostřednictvím autentizovaného SMTP. Před publikací je nutné potvrdit přesnou právní identifikaci a roli poskytovatele hostingu a SMTP, region zpracování, případné zpracovatele a odpovídající smluvní a bezpečnostní podmínky.</p>
+        <h2>Předání, hosting a e-mail</h2>
+        <p>Po úspěšném zpracování je poptávka předána na kontaktní schránku <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a> prostřednictvím autentizovaného SMTP se zabezpečením STARTTLS. Přihlašovací údaje k e-mailové službě zůstávají pouze na serveru a nejsou předávány do prohlížeče.</p>
 
-        <h2>Doba uchování a mazání — pracovní návrh, otevřený bod</h2>
-        <p>Poptávku a navazující komunikaci navrhujeme uchovávat pouze po dobu nezbytnou k vyřízení požadavku a po dobu potřebnou k doložení a ochraně právních nároků. <strong>Konkrétní retenční lhůta zde není stanovena.</strong> Maximální lhůtu, pravidla mazání mailboxu a mazání technických rate-limit a log stavů musí vlastník potvrdit před publikací.</p>
+        <h2>Doba uchování a mazání</h2>
+        <p>Poptávku a navazující komunikaci uchováváme pouze po dobu nezbytnou k vyřízení požadavku a po dobu potřebnou k doložení a ochraně právních nároků. Po odpadnutí těchto účelů údaje odstraníme, nevyžaduje-li jejich další uchování právní povinnost.</p>
 
-        <h2>Vaše práva — znění k finální právní kontrole</h2>
+        <h2>Vaše práva</h2>
         <p>V rozsahu stanoveném GDPR můžete požádat zejména o přístup k osobním údajům, opravu nepřesných údajů, výmaz, omezení zpracování nebo vznést námitku proti zpracování. Pokud je to pro daný případ použitelné, můžete požádat také o přenositelnost údajů.</p>
         <p>Žádost pošlete na <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a> a popište, čeho se týká, abychom ji mohli bezpečně vyhodnotit. Před vyřízením můžeme přiměřeně ověřit totožnost žadatele.</p>
-        <p class="open"><strong>Dozorový úřad a přesný postup pro vyřízení žádostí:</strong> toto kontaktní a procesní znění musí být před publikací ověřeno a schváleno v rámci finální právní kontroly. Tento draft nepředstavuje právní stanovisko.</p>
+        <p>Pokud se domníváte, že zpracování osobních údajů není v pořádku, máte právo podat stížnost u Úřadu pro ochranu osobních údajů.</p>
 
-        <p class="version">Verze: pracovní návrh připravený k vlastnickému a právnímu review. Finální datum účinnosti a aktualizace bude doplněno až po schválení.</p>
+        <p class="version">Poslední aktualizace: 27. srpna 2026.</p>
       </article>
     </main>
   </body>

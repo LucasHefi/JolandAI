@@ -4,10 +4,12 @@
   "version": "0.1.0",
   "packageManager": "pnpm@10.12.4",
   "scripts": {
-    "test": "vitest run",
+    "test": "pnpm run test:frontend && pnpm run test:php",
+    "test:frontend": "vitest run",
+    "test:php": "php tests/php/lead_test.php",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "build:apache": "vite build --mode apache && node scripts/prepare-apache.mjs"
+    "build:apache": "vite build --mode apache && node scripts/prepare-apache.mjs && node scripts/verify-apache-artifact.mjs"
   },
   "dependencies": {
     "react": "^19.1.1",

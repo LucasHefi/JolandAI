@@ -8,5 +8,6 @@ describe('static entrypoint contract', () => {
 
     expect(html).toContain('<div id="root"></div>');
     expect(html).toContain('<script type="module" src="./src/main.tsx"></script>');
+    expect(html).not.toContain('href="/"');
   });
 });
