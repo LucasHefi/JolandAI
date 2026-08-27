@@ -30,6 +30,32 @@ const meshNodePositions = [
   { x: 220, y: 520 },
 ] as const;
 
+const meshParticlePositions = [
+  { x: 30, y: 62, r: 1.4 },
+  { x: 94, y: 52, r: 1.1 },
+  { x: 174, y: 76, r: 1.7 },
+  { x: 266, y: 62, r: 1.2 },
+  { x: 366, y: 74, r: 1.5 },
+  { x: 52, y: 142, r: 1.1 },
+  { x: 154, y: 164, r: 1.5 },
+  { x: 246, y: 176, r: 1.2 },
+  { x: 344, y: 154, r: 1.8 },
+  { x: 42, y: 242, r: 1.6 },
+  { x: 176, y: 250, r: 1.1 },
+  { x: 286, y: 238, r: 1.4 },
+  { x: 378, y: 264, r: 1.1 },
+  { x: 58, y: 330, r: 1.3 },
+  { x: 236, y: 326, r: 1.7 },
+  { x: 352, y: 346, r: 1.2 },
+  { x: 40, y: 420, r: 1.1 },
+  { x: 126, y: 402, r: 1.6 },
+  { x: 222, y: 414, r: 1.2 },
+  { x: 344, y: 432, r: 1.5 },
+  { x: 84, y: 492, r: 1.3 },
+  { x: 188, y: 478, r: 1.1 },
+  { x: 306, y: 500, r: 1.6 },
+] as const;
+
 const meshCellPolygons = [
   '18,24 66,38 150,18 128,96 52,88',
   '150,18 238,42 288,120 180,134 128,96',
@@ -348,8 +374,8 @@ export default function App() {
 
   return (
     <main className="page-shell">
-      <div className="orb orb-blue" aria-hidden="true" />
-      <div className="orb orb-coral" aria-hidden="true" />
+      <div className="orb orb-warm" aria-hidden="true" />
+      <div className="orb orb-hot" aria-hidden="true" />
       <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="./">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title"><span>JolandAI.</span><br />Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
@@ -384,13 +410,16 @@ export default function App() {
               <g className="mesh-layer mesh-nodes">
                 {meshNodePositions.map((position, index) => <g key={`node-${index}`} className="mesh-node" data-stage={index} data-active={index === activeStage ? 'true' : 'false'}><circle className="mesh-node-halo" cx={position.x} cy={position.y} r="13" /><circle className="mesh-node-core" cx={position.x} cy={position.y} r="4.5" /></g>)}
               </g>
+              <g className="mesh-layer mesh-particles">
+                {meshParticlePositions.map((particle, index) => <circle key={`particle-${index}`} className="mesh-particle" cx={particle.x} cy={particle.y} r={particle.r} />)}
+              </g>
             </svg>
              <ol className="timeline-list">
                 {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined}><span ref={(element) => { milestoneRefs.current[index] = element; }} className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">AKTIVNÍ VÝŘEZ</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
              </ol>
           </div>
         </section>
-       <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span></footer>
+       <footer><span>© JolandAI</span><span>Technologie pod kontrolou lidí.</span><nav className="footer-links" aria-label="Užitečné odkazy"><a href="https://github.com/LucasHefi/JolandAI" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/lukas-hefner" target="_blank" rel="noreferrer">LinkedIn</a><a href="./ochrana-osobnich-udaju/">Ochrana údajů</a></nav></footer>
     </main>
   );
 }

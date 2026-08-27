@@ -72,6 +72,11 @@ describe('landing request flow', () => {
     expect(panel.querySelector('a[href="mailto:l.hefner@mediamaker.cz"]')).not.toBeNull();
     expect(panel.querySelector('a[href="https://bucifalek.cz"]')).not.toBeNull();
 
+    const footer = container.querySelector('footer');
+    expect(footer?.querySelector('a[href="https://github.com/LucasHefi/JolandAI"]')?.textContent).toBe('GitHub');
+    expect(footer?.querySelector('a[href="https://www.linkedin.com/in/lukas-hefner"]')?.textContent).toBe('LinkedIn');
+    expect(footer?.querySelector('a[href="./ochrana-osobnich-udaju/"]')?.textContent).toBe('Ochrana údajů');
+
     flushSync(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(trigger);
@@ -150,6 +155,7 @@ describe('landing request flow', () => {
     expect(mesh.querySelectorAll('.mesh-cell')).toHaveLength(8);
     expect(mesh.querySelectorAll('.mesh-signal')).toHaveLength(3);
     expect(mesh.querySelectorAll('.mesh-node')).toHaveLength(7);
+    expect(mesh.querySelectorAll('.mesh-particle')).toHaveLength(23);
     expect(mesh.querySelector('.mesh-node[data-active="true"]')?.getAttribute('data-stage')).toBe('3');
     expect(mesh.querySelector('.mesh-node[data-stage="3"]')).not.toBeNull();
   });
