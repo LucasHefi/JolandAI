@@ -26,12 +26,12 @@ html {
     radial-gradient(circle at 74% 16%, rgb(242 106 72 / 14%), transparent 34%),
     radial-gradient(circle at 18% 82%, rgb(187 51 68 / 12%), transparent 32%),
     linear-gradient(145deg, #080d0d 0%, #111011 52%, #160e0d 100%);
-  scrollbar-color: rgb(130 145 143 / 72%) transparent;
+  scrollbar-color: rgb(130 145 143 / 72%) #160e0d;
   scrollbar-width: auto;
 }
 
 html::-webkit-scrollbar { width: 15px; }
-html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-track { background: #160e0d; }
 html::-webkit-scrollbar-thumb {
   min-height: 48px;
   background: rgb(130 145 143 / 72%);
