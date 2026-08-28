@@ -394,18 +394,17 @@ footer { color: var(--muted); margin-top: 30px; font-size: .65rem; gap: 18px; fl
   .hero { grid-template-columns: 1fr; gap: 45px; margin: 65px auto 45px; }
   .signals { margin-top: 30px; }
   .form-card { max-width: 560px; width: 100%; }
-  .capability-showcase { min-height: auto; overflow: visible; }
-  .capability-story-sticky { position: static; min-height: auto; padding: 34px 0 10px; }
+  .capability-showcase { min-height: 560vh; overflow: clip; }
+  .capability-story-sticky { position: sticky; top: 0; min-height: 100vh; padding: 34px 0; }
   .capability-header { grid-template-columns: 1fr; gap: 28px; }
   .capability-story-layout { grid-template-columns: 1fr; gap: 36px; margin-top: 58px; }
   .capability-story-lead > p:not(.eyebrow):not(.capability-story-count) { max-width: 480px; }
   .capability-story-flow { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 25px; }
   .capability-story-flow i { width: 18px; height: 1px; margin: 5px 0 0; background: linear-gradient(90deg, var(--coral), transparent); }
-  .capability-story-stage { min-height: 0; overflow: visible; }
-  .capability-graph { position: relative; height: 145px; }
-  .capability-keyword-viewport { position: relative; top: auto; margin-top: 8px; }
-  .capability-story-cases { position: static; display: grid; gap: 16px; margin-top: 22px; overflow: visible; }
-  .capability-story-card, .capability-story-card.is-active, .capability-story-card.is-past, .capability-story-card.is-next { position: relative; inset: auto; padding: 24px 0; opacity: 1; transform: none; border-top: 1px solid rgb(255 255 255 / 11%); pointer-events: auto; }
+  .capability-story-stage { min-height: 430px; overflow: hidden; }
+  .capability-graph { height: 120px; }
+  .capability-keyword-viewport { top: 105px; }
+  .capability-story-cases { inset: 150px 0 0; overflow: hidden; }
   .capability-footer { align-items: flex-start; flex-direction: column; gap: 14px; }
   .timeline { grid-template-columns: 1fr; gap: 35px; margin-top: 75px; margin-bottom: 120px; border-radius: 20px; }
   .timeline-spotlight { position: static; min-height: 0; }
@@ -420,11 +419,16 @@ footer { color: var(--muted); margin-top: 30px; font-size: .65rem; gap: 18px; fl
   .signals { flex-direction: column; gap: 10px; }
   .form-card { padding: 22px 18px; }
   .capability-showcase { margin-top: 72px; }
-  .capability-intro h2 { font-size: clamp(2.15rem, 13vw, 3.3rem); }
-  .capability-story-stage { margin-inline: -2px; }
-  .capability-graph { height: 120px; }
+  .capability-intro h2 { margin-bottom: 12px; font-size: clamp(2.15rem, 13vw, 3.3rem); }
+  .capability-intro > p:last-child { display: none; }
+  .capability-story-layout { gap: 18px; margin-top: 24px; }
+  .capability-story-lead > p:not(.eyebrow):not(.capability-story-count), .capability-story-flow { display: none; }
+  .capability-story-stage { min-height: 420px; margin-inline: -2px; }
+  .capability-graph { height: 105px; }
   .capability-graph-node text { font-size: 6px; }
+  .capability-keyword-viewport { top: 90px; }
   .capability-keyword-group { min-width: 165px; }
+  .capability-story-cases { inset: 135px 0 0; }
   .capability-story-card h3 { font-size: clamp(1.7rem, 9vw, 2.5rem); }
   .timeline { margin-bottom: 35px; padding: 28px 14px; gap: 28px; }
   .timeline-stage + .timeline-stage { padding-top: 20px; }
