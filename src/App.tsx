@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { LeadPayload, LeadSubmissionError, submitLead } from './leadApi';
 
 type Step = 'idle' | 'details' | 'submitting' | 'sent' | 'unavailable' | 'error';
@@ -11,26 +11,18 @@ type NarrativeStage = {
 };
 
 const narrativeStages: NarrativeStage[] = [
-  { title: 'ChatGPT v prohlížeči', description: 'AI pomáhá s textem, otázkami a prvními nápady přímo v prohlížeči.', tone: 'technology' },
-  { title: 'Nástroje v IDE', description: 'VS Code a pluginy přinášejí AI blíž ke kódu, souborům a každodenní práci.', tone: 'technology' },
-  { title: 'CLI agenti', description: 'Agenti v příkazové řádce umí plánovat kroky a pracovat s nástroji v jasně daném kontextu.', tone: 'technology' },
-  { title: 'Ovládání přes mobil', marker: 'DNES / SOUČASNÁ ÚROVEŇ', description: 'Lidé agenty sledují, řídí a schvalují jejich kroky — i když nejsou u počítače.', tone: 'current' },
-  { title: 'Orchestrace pod dohledem', description: 'Více agentů spolupracuje v rolích; člověk nastavuje hranice a potvrzuje důležité výjimky.', tone: 'current' },
-  { title: 'Řízená autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Ohraničené smyčky běží na pozadí s oprávněními, auditem a eskalací k člověku.', tone: 'future' },
-  { title: 'Směr: dark factory / Plná autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Vzdálený směr pro bezpečně řízené systémy; nejde o tvrzení, že je dnes JolandAI v produkci.', tone: 'future' },
+  { title: 'Asistence v prohlížeči', description: 'AI pomáhá s textem, otázkami a prvními nápady přímo v prohlížeči.', tone: 'technology' },
+  { title: 'AI v IDE', description: 'AI dostává kontext repozitáře, souborů a pracovních nástrojů přímo v editoru.', tone: 'technology' },
+  { title: 'Agenti v terminálu', description: 'Agent umí plánovat kroky, volat nástroje a ověřovat výsledek v ohraničeném prostředí.', tone: 'technology' },
+  { title: 'Nasazení do kódu', marker: 'INTEGRACE DO SYSTÉMU', description: 'Z návrhu se stává opakovatelná akce napojená na repozitář, API a konkrétní workflow.', tone: 'technology' },
+  { title: 'Human in the loop', marker: 'DNES / SOUČASNÁ ÚROVEŇ', description: 'Člověk zůstává ve smyčce: schvaluje rizikové kroky, řeší výjimky a nese odpovědnost.', tone: 'current' },
+  { title: 'Řízená autonomie', marker: 'BUDOUCÍ SMĚR', description: 'Opakovatelná workflow běží sama s limity, auditem, monitoringem a eskalací k člověku.', tone: 'future' },
+  { title: 'Dark Factory', marker: 'CÍLOVÝ STAV', description: 'Systém přijímá práci, plánuje, vykonává a kontroluje výstupy; lidé řídí pravidla a zasahují jen při výjimkách.', tone: 'future' },
 ];
 
-const meshNodePositions = [
-  { x: 66, y: 38 },
-  { x: 288, y: 120 },
-  { x: 108, y: 198 },
-  { x: 324, y: 280 },
-  { x: 164, y: 358 },
-  { x: 290, y: 438 },
-  { x: 220, y: 520 },
-] as const;
+const narrativeYears = ['2022', '2023', '2024', '2025', '2026', '2027+', '2030+'] as const;
 
-const meshParticlePositions = [
+const triangleParticlePositions = [
   { x: 30, y: 62, r: 1.4 },
   { x: 94, y: 52, r: 1.1 },
   { x: 174, y: 76, r: 1.7 },
@@ -47,30 +39,100 @@ const meshParticlePositions = [
   { x: 58, y: 330, r: 1.3 },
   { x: 236, y: 326, r: 1.7 },
   { x: 352, y: 346, r: 1.2 },
-  { x: 40, y: 420, r: 1.1 },
-  { x: 126, y: 402, r: 1.6 },
-  { x: 222, y: 414, r: 1.2 },
-  { x: 344, y: 432, r: 1.5 },
-  { x: 84, y: 492, r: 1.3 },
-  { x: 188, y: 478, r: 1.1 },
-  { x: 306, y: 500, r: 1.6 },
 ] as const;
 
-const meshCellPolygons = [
-  '18,24 66,38 150,18 128,96 52,88',
-  '150,18 238,42 288,120 180,134 128,96',
-  '238,42 406,24 350,104 288,120',
-  '52,88 128,96 108,198 20,176',
-  '128,96 180,134 108,198 216,228 258,150',
-  '288,120 350,104 392,194 324,280 216,228',
-  '20,176 108,198 96,300 8,270',
-  '108,198 216,228 164,358 96,300',
-] as const;
+type Capability = {
+  number: string;
+  title: string;
+  situation: string;
+  solution: string;
+  output: string;
+  review: string;
+  outputs: readonly string[];
+  tone: 'coral' | 'warm' | 'teal';
+};
 
-const meshSignalPaths = [
-  'M66 38C142 66 222 92 288 120',
-  'M108 198C174 232 258 248 324 280',
-  'M164 358C214 382 268 414 290 438',
+const capabilityCards: readonly Capability[] = [
+  {
+    number: '01',
+    title: 'Z poptávky použitelný brief',
+    situation: 'Poptávky chodí různými cestami a důležité údaje se při ručním přepisování ztrácejí.',
+    solution: 'Z podkladů vytáhne klíčové informace, označí mezery a připraví jednotnou strukturu.',
+    output: 'Brief pro další práci, nabídku nebo předání týmu.',
+    review: 'Člověk potvrdí interpretaci a další krok.',
+    outputs: ['briefy', 'reporty', 'tabulky'],
+    tone: 'warm',
+  },
+  {
+    number: '02',
+    title: 'Ze schůzky jasné úkoly',
+    situation: 'Po schůzce zůstane dlouhý zápis, ale není jasné, kdo co udělá a do kdy.',
+    solution: 'Z poznámek nebo záznamu oddělí rozhodnutí, úkoly, termíny a otevřené otázky.',
+    output: 'Zápis, follow-up zpráva a přehled odpovědností.',
+    review: 'Člověk schválí rozhodnutí a přiřazení úkolů.',
+    outputs: ['zápis', 'úkoly', 'follow-up'],
+    tone: 'coral',
+  },
+  {
+    number: '03',
+    title: 'Z videa celý obsahový balíček',
+    situation: 'Firma má webinář nebo rozhovor, ale ručně hledá nejlepší části a přepisuje je.',
+    solution: 'Záznam přepíše, zpřístupní vyhledávání v obsahu a připraví titulky, klipy i textové varianty.',
+    output: 'Přepis, krátká videa, podcastový výřez, článek a social copy.',
+    review: 'Člověk vybere finální scény a schválí publikaci.',
+    outputs: ['STT / TTS', 'titulky', 'postprodukce'],
+    tone: 'teal',
+  },
+  {
+    number: '04',
+    title: 'Z dokumentů vyhledatelná znalost',
+    situation: 'Informace jsou roztroušené v PDF, dokumentech, rozhovorech a videích.',
+    solution: 'Zdroje sjednotí, označí tématy a připraví vyhledávání s odpověďmi a odkazy na původní materiál.',
+    output: 'Interní knowledge base pro onboarding, podporu a každodenní práci.',
+    review: 'Člověk spravuje zdroje a rozhoduje, co je důvěryhodné.',
+    outputs: ['vyhledávání', 'zdroje', 'odpovědi'],
+    tone: 'warm',
+  },
+  {
+    number: '05',
+    title: 'Z tabulek srozumitelný přehled',
+    situation: 'Data existují, ale vedení dostává jen nepřehledné tabulky a ručně skládané reporty.',
+    solution: 'Data vyčistí, sjednotí a převede na grafy, dashboard nebo pravidelný report.',
+    output: 'Přehled trendů, anomálií a změn důležitých pro rozhodování.',
+    review: 'Člověk nastaví význam metrik a ověří závěry.',
+    outputs: ['grafy', 'dashboardy', 'kontroly'],
+    tone: 'teal',
+  },
+  {
+    number: '06',
+    title: 'Z tabulek jednotná databáze',
+    situation: 'Tým kopíruje informace mezi tabulkami a různé verze dat se postupně rozcházejí.',
+    solution: 'Navrhne strukturu, import, validační pravidla a jednoduché rozhraní pro správu.',
+    output: 'Jeden spolehlivý zdroj dat místo několika ručních evidencí.',
+    review: 'Člověk schválí datový model a pravidla přístupu.',
+    outputs: ['datový model', 'import', 'administrace'],
+    tone: 'warm',
+  },
+  {
+    number: '07',
+    title: 'Z otázky rozhodovací podklad',
+    situation: 'Před rozhodnutím je potřeba projít desítky webů, dokumentů nebo konkurenčních nabídek.',
+    solution: 'Najde relevantní zdroje, porovná je, označí nejistoty a uspořádá argumenty.',
+    output: 'Rešerše s odkazy, srovnáním a doporučením dalšího kroku.',
+    review: 'Člověk posoudí zdroje a přijme vlastní rozhodnutí.',
+    outputs: ['rešerše', 'zdroje', 'doporučení'],
+    tone: 'coral',
+  },
+  {
+    number: '08',
+    title: 'Z nápadu funkční software',
+    situation: 'Je jasné, co má nástroj dělat, ale požadavek zůstává v poznámkách nebo prezentaci.',
+    solution: 'Z nápadu připraví specifikaci, prototyp, implementaci, testy a dokumentaci.',
+    output: 'Web, aplikace, databáze nebo API připravené k ověření v praxi.',
+    review: 'Člověk určuje priority a schvaluje nasazení.',
+    outputs: ['web', 'databáze', 'testy'],
+    tone: 'teal',
+  },
 ] as const;
 
 function isValidEmail(value: string): boolean {
@@ -148,10 +210,25 @@ export default function App() {
   const stageRefs = useRef<(HTMLLIElement | null)[]>([]);
   const milestoneRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const timelineRef = useRef<HTMLElement>(null);
-  const networkRef = useRef<SVGSVGElement>(null);
-  const particleRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const capabilityRef = useRef<HTMLElement>(null);
+  const particleRefs = useRef<(SVGPolygonElement | null)[]>([]);
   const pageShellRef = useRef<HTMLElement>(null);
-  const [activeStage, setActiveStage] = useState(3);
+  const [activeStage, setActiveStage] = useState(4);
+  const [activeCapability, setActiveCapability] = useState(0);
+
+  function selectRoadmapStage(index: number) {
+    const boundedIndex = Math.max(0, Math.min(index, narrativeStages.length - 1));
+    setActiveStage(boundedIndex);
+    const stage = stageRefs.current[boundedIndex];
+    stage?.focus({ preventScroll: true });
+    stage?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function handleRoadmapStageKeyDown(event: KeyboardEvent<Element>, index: number) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    selectRoadmapStage(index);
+  }
 
   useEffect(() => {
     const pageShell = pageShellRef.current;
@@ -212,6 +289,27 @@ export default function App() {
   }, [step]);
 
   useEffect(() => {
+    const capabilityScene = capabilityRef.current;
+    if (!capabilityScene) return;
+
+    const updateCapabilityScene = () => {
+      const bounds = capabilityScene.getBoundingClientRect();
+      const scrollRange = Math.max(capabilityScene.offsetHeight - window.innerHeight, 1);
+      const progress = Math.max(0, Math.min(1, (-bounds.top) / scrollRange));
+      const nextCapability = Math.min(capabilityCards.length - 1, Math.floor(progress * capabilityCards.length));
+      capabilityScene.style.setProperty('--capability-progress', progress.toFixed(3));
+      setActiveCapability((current) => current === nextCapability ? current : nextCapability);
+    };
+    window.addEventListener('scroll', updateCapabilityScene, { passive: true });
+    window.addEventListener('resize', updateCapabilityScene);
+    updateCapabilityScene();
+    return () => {
+      window.removeEventListener('scroll', updateCapabilityScene);
+      window.removeEventListener('resize', updateCapabilityScene);
+    };
+  }, []);
+
+  useEffect(() => {
     if (contactOpen) {
       contactWasOpenRef.current = true;
       contactPanelRef.current?.querySelector<HTMLElement>('a')?.focus();
@@ -224,11 +322,7 @@ export default function App() {
   useEffect(() => {
     const timeline = timelineRef.current;
     if (!timeline) return;
-    const network = networkRef.current;
     const stageWrap = timeline.querySelector<HTMLElement>('.timeline-stage-wrap');
-    const motionQuery = typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
     const updateScene = () => {
       const bounds = timeline.getBoundingClientRect();
       const stageWrapBounds = stageWrap?.getBoundingClientRect();
@@ -290,11 +384,6 @@ export default function App() {
       timeline.style.setProperty('--timeline-progress-px', `${railHeight * sceneState.progress}px`);
       timeline.style.setProperty('--story-progress', sceneState.progress.toFixed(3));
       timeline.style.setProperty('--story-stage', String(Math.max(0, sceneState.activeStage)));
-      if (network && !motionQuery?.matches) {
-        const distanceFromCenter = (window.innerHeight * 0.5) - (bounds.top + bounds.height * 0.5);
-        const shift = Math.max(-18, Math.min(18, distanceFromCenter * 0.06));
-        network.style.setProperty('--network-shift', `${shift}px`);
-      }
       if (sceneState.activeStage >= 0) {
         setActiveStage((currentStage) => currentStage === sceneState.activeStage ? currentStage : sceneState.activeStage);
       }
@@ -344,20 +433,19 @@ export default function App() {
           particle.style.setProperty('--particle-focus', '0');
           return;
         }
-        const origin = meshParticlePositions[index];
+        const origin = triangleParticlePositions[index];
         if (!origin) return;
         const deltaX = cursorX - origin.x;
         const deltaY = cursorY - origin.y;
         const distance = Math.hypot(deltaX, deltaY);
-        const influence = Math.max(0, 1 - distance / 190);
+        const influence = Math.max(0, 1 - distance / 220);
         const safeDistance = Math.max(distance, 1);
-        const attraction = influence * 24;
-        const orbit = influence * 8;
-        const offsetX = (deltaX / safeDistance) * attraction - (deltaY / safeDistance) * orbit;
-        const offsetY = (deltaY / safeDistance) * attraction + (deltaX / safeDistance) * orbit;
+        const attraction = influence * 12;
+        const offsetX = (deltaX / safeDistance) * attraction;
+        const offsetY = (deltaY / safeDistance) * attraction;
         particle.style.setProperty('--particle-dx', `${offsetX.toFixed(2)}px`);
         particle.style.setProperty('--particle-dy', `${offsetY.toFixed(2)}px`);
-        particle.style.setProperty('--particle-scale', (1 + influence * 0.9).toFixed(3));
+        particle.style.setProperty('--particle-scale', (1 + influence * 0.35).toFixed(3));
         particle.style.setProperty('--particle-focus', influence.toFixed(3));
       });
     };
@@ -479,36 +567,65 @@ export default function App() {
           {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}
        </div>
        </section>
-         <section ref={timelineRef} className="timeline roadmap-scene" data-story-stage={Math.max(0, activeStage)} aria-labelledby="timeline-title">
-           <div className="roadmap-ambient" aria-hidden="true"><span className="story-aura story-aura-one" /><span className="story-aura story-aura-two" /><span className="ambient-orbit ambient-orbit-wide" /><span className="ambient-orbit ambient-orbit-tight" /><span className="ambient-grain" /></div>
-           <div className="timeline-heading timeline-spotlight roadmap-foreground"><span className="story-stage-halo" aria-hidden="true" /><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k řízené autonomii.</h2><p>Technologie rozšiřuje prostor pro práci agentů. Lidé stále určují pravidla, odpovědnost a směr.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Orchestrace pod lidským dohledem: lidé nastavují hranice, schvalují výjimky a nesou odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p><p className="timeline-story-readout" aria-live="polite"><span>AKTUÁLNÍ KAPITOLA · {storyStage.marker || 'TECHNOLOGIE'}</span><strong>{storyStage.title}</strong><em>{storyStage.description}</em></p></div>
+       <section ref={capabilityRef} className="capability-showcase capability-scroll-story" aria-labelledby="capability-title">
+         <div className="capability-story-sticky">
+           <div className="capability-header">
+             <div className="capability-intro">
+               <p className="eyebrow">CO JOLANDA UMÍ</p>
+               <h2 id="capability-title">Jeden systém.<br /><em>Celý pracovní tok.</em></h2>
+               <p>Jolanda je praktická ukázka AI systému, který spojuje práci s dokumenty, videem, daty, znalostmi i kódem. Nejde o seznam funkcí — jde o výstup, který má v práci skutečně pokračovat.</p>
+             </div>
+             <div className="capability-signal" aria-label="Princip fungování Jolandy">
+               <span className="capability-signal-dot" aria-hidden="true" />
+               <div><strong>JOLANDA / UKÁZKA V PROVOZU</strong><span>zadání · zpracování · ověření</span></div>
+               <span className="capability-signal-index">01—08</span>
+             </div>
+           </div>
+           <div className="capability-story-layout">
+             <div className="capability-story-lead">
+               <p className="eyebrow">KONKRÉTNÍ USE CASE</p>
+               <p className="capability-story-count" aria-live="polite">{capabilityCards[activeCapability].number} / 08</p>
+               <p>Posuňte stránku. Každý krok ukáže jinou situaci, ve které se dá opakující práce proměnit v ověřitelný výstup.</p>
+               <div className="capability-story-flow" aria-label="Průběh práce Jolandy">
+                 <span>ZADÁNÍ</span><i aria-hidden="true" /> <span>ZPRACOVÁNÍ</span><i aria-hidden="true" /> <span>OVĚŘENÍ</span><i aria-hidden="true" /> <span>VÝSTUP</span>
+               </div>
+             </div>
+             <div className="capability-story-stage">
+               <svg className="capability-graph" aria-hidden="true" focusable="false" viewBox="0 0 640 180" preserveAspectRatio="none">
+                 <path className="capability-graph-line" d="M42 90 H598" />
+                 {[{ x: 42, label: 'ZADÁNÍ' }, { x: 228, label: 'ZPRACOVÁNÍ' }, { x: 412, label: 'OVĚŘENÍ' }, { x: 598, label: 'VÝSTUP' }].map((node, index) => <g className={`capability-graph-node${index === activeCapability % 4 ? ' is-active' : ''}`} key={node.label}><circle cx={node.x} cy="90" r="9" /><text x={node.x} y="124" textAnchor="middle">{node.label}</text></g>)}
+               </svg>
+               <div className="capability-keyword-viewport" aria-hidden="true">
+                 <div className="capability-keyword-rail" style={{ transform: `translate3d(-${activeCapability * 12}%, 0, 0)` }}>
+                   {capabilityCards.map((capability, index) => <div className={`capability-keyword-group${index === activeCapability ? ' is-active' : ''}`} key={capability.number}>{capability.outputs.map((output) => <span key={output}>{output}</span>)}</div>)}
+                 </div>
+               </div>
+               <div className="capability-story-cases" aria-label="Příklady použití">
+                 {capabilityCards.map((capability, index) => <article className={`capability-card capability-story-card capability-card-${capability.tone}${index === activeCapability ? ' is-active' : index < activeCapability ? ' is-past' : ' is-next'}`} key={capability.number}>
+                   <div className="capability-card-top"><span>{capability.number}</span><span>JOLANDA</span></div>
+                   <h3>{capability.title}</h3>
+                   <div className="capability-card-copy"><p><span>SITUACE</span>{capability.situation}</p><p><span>ŘEŠENÍ</span>{capability.solution}</p><p><span>VÝSTUP</span>{capability.output}</p></div>
+                   <ul aria-label={`Příklady výstupů: ${capability.title}`}>{capability.outputs.map((output) => <li key={output}>{output}</li>)}</ul>
+                   <p className="capability-card-review"><span>KONTROLA</span>{capability.review}</p>
+                 </article>)}
+               </div>
+             </div>
+           </div>
+           <div className="capability-footer"><p>Každé zadání může začít jednou větou. Zbytek se dá rozdělit na kroky, ověřit a přizpůsobit vašemu způsobu práce.</p><a className="capability-link" href="#request">Najít vlastní use case <span aria-hidden="true">↗</span></a></div>
+         </div>
+       </section>
+       <section ref={timelineRef} className="timeline roadmap-scene" data-story-stage={Math.max(0, activeStage)} aria-labelledby="timeline-title">
+           <div className="roadmap-ambient" aria-hidden="true" />
+           <div className="timeline-heading timeline-spotlight roadmap-foreground"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k Dark Factory.</h2><p>AI postupně přechází od asistence přes práci v kódu k autonomním workflow. Člověk zůstává ve smyčce, dokud systém neprokáže, že může bezpečně běžet sám.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Human in the loop: člověk schvaluje rizikové kroky, řeší výjimky a nese odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p><p className="timeline-story-readout" aria-live="polite"><span>AKTUÁLNÍ KAPITOLA · {storyStage.marker || 'TECHNOLOGIE'}</span><strong>{storyStage.title}</strong><em>{storyStage.description}</em></p></div>
            <div className="timeline-stage-wrap roadmap-foreground">
-             <span className="story-scanline" aria-hidden="true" />
-             <div className="roadmap-readability-veil" aria-hidden="true" />
-             <div className="roadmap-agent-core" aria-hidden="true"><span className="agent-core-ring agent-core-ring-outer" /><span className="agent-core-ring agent-core-ring-inner" /><span className="agent-core-pulse" /></div>
              <div className="timeline-progress-rail" aria-hidden="true"><span className="timeline-progress" /></div>
-             <svg ref={networkRef} className="timeline-network" aria-hidden="true" focusable="false" data-active-stage={activeStage} viewBox="0 0 420 560" preserveAspectRatio="none">
-              <g className="mesh-layer mesh-cells">
-                {meshCellPolygons.map((points, index) => <polygon key={`cell-${index}`} className="mesh-cell" points={points} />)}
-              </g>
-              <g className="mesh-layer mesh-edges">
-                <path className="mesh-edge" d="M66 38L288 120L108 198L324 280L164 358L290 438L220 520" />
-                <path className="mesh-edge" d="M18 24L128 96L180 134L216 228L258 150L350 104L392 194L324 280" />
-                <path className="mesh-edge" d="M20 176L96 300L164 358L220 520" />
-                <path className="mesh-edge" d="M238 42L288 120L392 194L290 438" />
-              </g>
-              <g className="mesh-layer mesh-signals">
-                {meshSignalPaths.map((path, index) => <path key={`signal-${index}`} className={`mesh-signal mesh-signal-${index + 1}`} data-stage={activeStage} data-active={index === 0 ? 'true' : 'false'} d={path} />)}
-              </g>
-              <g className="mesh-layer mesh-nodes">
-                {meshNodePositions.map((position, index) => <g key={`node-${index}`} className="mesh-node" data-stage={index} data-active={index === activeStage ? 'true' : 'false'}><circle className="mesh-node-halo" cx={position.x} cy={position.y} r="13" /><circle className="mesh-node-core" cx={position.x} cy={position.y} r="4.5" /></g>)}
-              </g>
-              <g className="mesh-layer mesh-particles">
-                {meshParticlePositions.map((particle, index) => <circle key={`particle-${index}`} ref={(element) => { particleRefs.current[index] = element; }} className="mesh-particle" cx={particle.x} cy={particle.y} r={particle.r} />)}
+             <svg className="timeline-network" aria-hidden="true" focusable="false" data-active-stage={activeStage} viewBox="0 0 420 560" preserveAspectRatio="none">
+              <g className="triangle-particles">
+                {triangleParticlePositions.map((particle, index) => { const size = particle.r * 2.4; return <polygon key={`particle-${index}`} ref={(element) => { particleRefs.current[index] = element; }} className="triangle-particle" points={`${particle.x},${particle.y - size} ${particle.x + size},${particle.y + size} ${particle.x - size},${particle.y + size}`} />; })}
               </g>
             </svg>
              <ol className="timeline-list">
-                {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined}><span ref={(element) => { milestoneRefs.current[index] = element; }} className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">AKTIVNÍ VÝŘEZ</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
+                {narrativeStages.map((stage, index) => <li key={stage.title} ref={(element) => { stageRefs.current[index] = element; }} className={`timeline-stage timeline-${stage.tone}${index === activeStage ? ' is-active' : ''}`} data-viewport-active={index === activeStage ? 'true' : undefined} aria-current={index === activeStage ? 'step' : undefined} role="button" tabIndex={0} aria-label={`Přejít na: ${stage.title}`} onClick={() => selectRoadmapStage(index)} onKeyDown={(event) => handleRoadmapStageKeyDown(event, index)}><span ref={(element) => { milestoneRefs.current[index] = element; }} className="timeline-number">{String(index + 1).padStart(2, '0')}</span><div><div className="timeline-stage-meta">{index === activeStage && <span className="timeline-viewport-label">{narrativeYears[index]}</span>}<span className={`timeline-marker${stage.tone === 'future' ? ' timeline-future-direction' : ''}${stage.tone === 'current' && stage.marker ? ' timeline-current-level-marker' : ''}`}>{stage.marker || 'TECHNOLOGIE'}</span></div><h3>{stage.title}</h3><p>{stage.description}</p></div></li>)}
              </ol>
           </div>
         </section>

@@ -132,33 +132,46 @@ describe('landing request flow', () => {
 
   it('renders the interactive seven-stage AI narrative with current and future markers', () => {
     const timeline = container.querySelector<HTMLElement>('.timeline');
-    expect(timeline?.querySelector('h2')?.textContent).toContain('Od asistence k řízené autonomii');
+    expect(timeline?.querySelector('h2')?.textContent).toContain('Od asistence k Dark Factory');
     expect(timeline?.querySelectorAll('ol > li')).toHaveLength(7);
-    expect([...timeline!.querySelectorAll('ol > li h3')].map((heading) => heading.textContent)).toEqual(['ChatGPT v prohlížeči', 'Nástroje v IDE', 'CLI agenti', 'Ovládání přes mobil', 'Orchestrace pod dohledem', 'Řízená autonomie', 'Směr: dark factory / Plná autonomie']);
-    expect(timeline?.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect([...timeline!.querySelectorAll('ol > li h3')].map((heading) => heading.textContent)).toEqual(['Asistence v prohlížeči', 'AI v IDE', 'Agenti v terminálu', 'Nasazení do kódu', 'Human in the loop', 'Řízená autonomie', 'Dark Factory']);
+    expect(timeline?.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Human in the loop');
     expect(timeline?.textContent).toContain('DNES / SOUČASNÁ ÚROVEŇ');
     expect(timeline?.textContent).toContain('BUDOUCÍ SMĚR');
-    expect(timeline?.textContent).toContain('oprávněními, auditem a eskalací');
+    expect(timeline?.textContent).toContain('limity, auditem, monitoringem a eskalací');
     expect(timeline?.querySelector('.timeline-story-readout')?.textContent).toContain('AKTUÁLNÍ KAPITOLA');
     expect(timeline?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(timeline?.querySelector('.timeline-progress-rail .timeline-progress')).not.toBeNull();
     expect(timeline?.querySelector('.timeline-spotlight')).not.toBeNull();
   });
 
-  it('keeps the polygonal agent mesh decorative and stage-aligned', () => {
+  it('presents Jolanda as a practical showcase across the main work areas', () => {
+    const showcase = container.querySelector<HTMLElement>('.capability-showcase');
+    if (!showcase) throw new Error('Missing capability showcase');
+
+    expect(showcase.classList.contains('capability-scroll-story')).toBe(true);
+    expect(showcase.querySelector('h2')?.textContent).toContain('Celý pracovní tok');
+    expect(showcase.querySelectorAll('.capability-card')).toHaveLength(8);
+    expect(showcase.querySelectorAll('.capability-story-card.is-active')).toHaveLength(1);
+    expect(showcase.querySelectorAll('.capability-graph-node')).toHaveLength(4);
+    expect(showcase.textContent).toContain('Z videa celý obsahový balíček');
+    expect(showcase.textContent).toContain('STT / TTS');
+    expect(showcase.textContent).toContain('Z dokumentů vyhledatelná znalost');
+    expect(showcase.textContent).toContain('Z nápadu funkční software');
+    expect(showcase.textContent).toContain('Z otázky rozhodovací podklad');
+    expect(showcase.textContent).toContain('KONTROLA');
+    expect(showcase.querySelector('.capability-link')?.getAttribute('href')).toBe('#request');
+  });
+
+  it('keeps the lightweight triangle particle field decorative and stage-aligned', () => {
     const mesh = container.querySelector<SVGSVGElement>('.timeline-network');
     if (!mesh) throw new Error('Missing timeline mesh');
 
     expect(mesh.getAttribute('aria-hidden')).toBe('true');
     expect(mesh.getAttribute('focusable')).toBe('false');
-    expect(mesh.getAttribute('data-active-stage')).toBe('3');
-    expect(mesh.querySelector('.mesh-cells')).not.toBeNull();
-    expect(mesh.querySelectorAll('.mesh-cell')).toHaveLength(8);
-    expect(mesh.querySelectorAll('.mesh-signal')).toHaveLength(3);
-    expect(mesh.querySelectorAll('.mesh-node')).toHaveLength(7);
-    expect(mesh.querySelectorAll('.mesh-particle')).toHaveLength(23);
-    expect(mesh.querySelector('.mesh-node[data-active="true"]')?.getAttribute('data-stage')).toBe('3');
-    expect(mesh.querySelector('.mesh-node[data-stage="3"]')).not.toBeNull();
+    expect(mesh.getAttribute('data-active-stage')).toBe('4');
+    expect(mesh.querySelector('.triangle-particles')).not.toBeNull();
+    expect(mesh.querySelectorAll('.triangle-particle')).toHaveLength(16);
   });
 
   it('selects the stage nearest the viewport centre from all rendered rectangles on scroll', () => {
@@ -184,7 +197,7 @@ describe('landing request flow', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(requestFrame).toHaveBeenCalledTimes(1);
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Orchestrace pod dohledem');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Human in the loop');
     expect(timeline.style.getPropertyValue('--story-stage')).toBe('4');
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
 
@@ -193,7 +206,7 @@ describe('landing request flow', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(requestFrame).toHaveBeenCalledTimes(2);
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Nasazení do kódu');
     expect(timeline.style.getPropertyValue('--story-stage')).toBe('3');
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
@@ -242,10 +255,9 @@ describe('landing request flow', () => {
     expect(nearTerminal).toBeLessThan(terminal);
     expect(terminal).toBe(100);
     expect(timeline.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Směr: dark factory / Plná autonomie');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Dark Factory');
     expect(timeline.querySelector('.timeline-active-count')?.textContent).toContain('07 / 07');
     expect(timeline.querySelector('.timeline-network')?.getAttribute('data-active-stage')).toBe('6');
-    expect(timeline.querySelector('.mesh-node[data-active="true"]')?.getAttribute('data-stage')).toBe('6');
     expect(requestFrame).toHaveBeenCalledTimes(3);
 
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
@@ -282,8 +294,8 @@ describe('landing request flow', () => {
     window.dispatchEvent(new Event('scroll'));
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
 
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).not.toBe('Směr: dark factory / Plná autonomie');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Nasazení do kódu');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).not.toBe('Dark Factory');
 
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
     Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY, writable: true });
@@ -327,7 +339,7 @@ describe('landing request flow', () => {
     expect(frameCallbacks).toHaveLength(1);
     flushSync(() => frameCallbacks.shift()?.(performance.now()));
 
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Ovládání přes mobil');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Nasazení do kódu');
     expect(timeline.style.getPropertyValue('--timeline-rail-top')).toBe('50px');
     expect(timeline.style.getPropertyValue('--timeline-rail-height')).toBe('900px');
     expect(timeline.style.getPropertyValue('--timeline-progress')).toBe('50%');
@@ -373,6 +385,26 @@ describe('landing request flow', () => {
     expect(deriveRoadmapSceneState(stageCenters, milestoneCenters, 300, 0, 0, 0).activeStage).toBe(2);
   });
 
+  it('keeps the sixth stage reachable when the roadmap has a scroll runway', () => {
+    const documentCenters = [868, 1_094, 1_321, 1_548, 1_774, 2_001, 2_227];
+    const maxScroll = 1_778;
+    const viewportCenter = 497.5;
+    const terminalTail = 746;
+    const scrollSamples = [1_000, 1_100, 1_200, 1_300, 1_400, 1_500, 1_600, 1_700];
+    const activeStages = scrollSamples.map((scrollPosition) => deriveRoadmapSceneState(
+      documentCenters.map((center) => center - scrollPosition),
+      documentCenters.map((center) => center - scrollPosition),
+      viewportCenter,
+      scrollPosition,
+      maxScroll,
+      terminalTail,
+    ).activeStage);
+
+    expect(activeStages).toEqual([3, 3, 4, 4, 5, 5, 5, 6]);
+    expect(activeStages).toContain(5);
+    expect(activeStages).toEqual([...activeStages].sort((a, b) => a - b));
+  });
+
   it('keeps terminal progress monotonic for short positive scroll and safe at maxScroll zero', () => {
     const timeline = container.querySelector<HTMLElement>('.timeline');
     const stages = [...container.querySelectorAll<HTMLLIElement>('.timeline-stage')];
@@ -413,7 +445,7 @@ describe('landing request flow', () => {
     expect(promotedBeforeMaximum).toBeLessThan(100);
     expect(shortEnd).toBeGreaterThanOrEqual(promotedBeforeMaximum);
     expect(shortEnd).toBe(100);
-    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Směr: dark factory / Plná autonomie');
+    expect(timeline.querySelector('li[aria-current="step"] h3')?.textContent).toBe('Dark Factory');
 
     Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 800 });
     const zeroScrollProgress = flushScroll(0);
@@ -424,14 +456,13 @@ describe('landing request flow', () => {
     Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: originalScrollHeight });
   });
 
-  it('renders the roadmap as distinct foreground, agent-core and ambient planes', () => {
+  it('renders the roadmap with a quiet ambient field behind the content', () => {
     const scene = container.querySelector<HTMLElement>('.roadmap-scene');
     if (!scene) throw new Error('Missing immersive roadmap scene');
 
     expect(scene.querySelector('.roadmap-foreground')).not.toBeNull();
-    expect(scene.querySelector('.roadmap-agent-core')).not.toBeNull();
     expect(scene.querySelector('.roadmap-ambient')).not.toBeNull();
-    expect(scene.querySelector('.roadmap-readability-veil')).not.toBeNull();
+    expect(scene.querySelector('.triangle-particle')).not.toBeNull();
     expect(container.querySelector('.ambient-backdrop')).not.toBeNull();
   });
 
@@ -441,13 +472,13 @@ describe('landing request flow', () => {
 
     expect(timeline.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(timeline.querySelector('.timeline-current-level')?.textContent).toContain('DNES / SOUČASNÁ ÚROVEŇ');
-    expect(timeline.querySelector('.timeline-current-level')?.textContent).toContain('Orchestrace pod lidským dohledem');
+    expect(timeline.querySelector('.timeline-current-level')?.textContent).toContain('Human in the loop');
     expect(timeline.querySelector('.timeline-current-level')?.textContent).not.toContain('Human-governed');
     expect(timeline.querySelectorAll('.timeline-future-direction')).toHaveLength(2);
     expect(timeline.querySelectorAll('.timeline-stage-meta')).toHaveLength(7);
     expect(timeline.querySelectorAll('.timeline-stage-meta .timeline-marker')).toHaveLength(7);
     expect(timeline.querySelectorAll('.timeline-viewport-label')).toHaveLength(1);
-    expect(timeline.querySelector('.timeline-viewport-label')?.textContent).toBe('AKTIVNÍ VÝŘEZ');
+    expect(timeline.querySelector('.timeline-viewport-label')?.textContent).toBe('2026');
     expect(timeline.textContent).not.toContain('VIEWPORT ACTIVE');
     const activeStage = timeline.querySelector('.timeline-stage.is-active');
     const activeLabel = activeStage?.querySelector('.timeline-viewport-label');
@@ -491,7 +522,7 @@ describe('landing request flow', () => {
     frameCallbacks.shift()?.(performance.now());
     expect(timeline.style.getPropertyValue('--pointer-x')).toBe('0.875');
     expect(timeline.style.getPropertyValue('--pointer-y')).toBe('0.583');
-    const nearbyParticle = timeline.querySelector<SVGCircleElement>('.mesh-particle:nth-child(16)');
+    const nearbyParticle = timeline.querySelector<SVGPolygonElement>('.triangle-particle:nth-child(16)');
     expect(nearbyParticle?.style.getPropertyValue('--particle-focus')).not.toBe('0');
     expect(nearbyParticle?.style.getPropertyValue('--particle-dx')).not.toBe('0px');
 
