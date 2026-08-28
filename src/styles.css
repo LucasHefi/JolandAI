@@ -12,7 +12,10 @@
   --field-border: rgb(255 255 255 / 18%);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--text);
-  background: var(--background);
+  background:
+    radial-gradient(circle at 74% 16%, rgb(242 106 72 / 14%), transparent 34%),
+    radial-gradient(circle at 18% 82%, rgb(187 51 68 / 12%), transparent 32%),
+    linear-gradient(145deg, #080d0d 0%, #111011 52%, #160e0d 100%);
   font-synthesis: none;
 }
 
