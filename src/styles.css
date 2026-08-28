@@ -18,6 +18,21 @@
 
 * { box-sizing: border-box; }
 
+html {
+  scrollbar-color: rgb(130 145 143 / 72%) transparent;
+  scrollbar-width: auto;
+}
+
+html::-webkit-scrollbar { width: 15px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  background: rgb(130 145 143 / 72%);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
 body {
   margin: 0;
   /* Keep the same ambient base visible in the scrollbar gutter as in the page shell. */
