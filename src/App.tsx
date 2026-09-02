@@ -591,9 +591,9 @@ export default function App() {
                </div>
              </div>
              <div className="capability-story-stage">
-               <svg className="capability-graph" aria-hidden="true" focusable="false" viewBox="0 0 640 180" preserveAspectRatio="none">
-                 <path className="capability-graph-line" d="M42 90 H598" />
-                 {[{ x: 42, label: 'ZADÁNÍ' }, { x: 228, label: 'ZPRACOVÁNÍ' }, { x: 412, label: 'OVĚŘENÍ' }, { x: 598, label: 'VÝSTUP' }].map((node, index) => <g className={`capability-graph-node${index === activeCapability % 4 ? ' is-active' : ''}`} key={node.label}><circle cx={node.x} cy="90" r="9" /><text x={node.x} y="124" textAnchor="middle">{node.label}</text></g>)}
+               <svg className="capability-graph" aria-hidden="true" focusable="false" viewBox="0 0 640 120" preserveAspectRatio="xMidYMid meet">
+                 <path className="capability-graph-line" d="M42 60 H598" />
+                 {[{ x: 42, label: 'ZADÁNÍ' }, { x: 228, label: 'ZPRACOVÁNÍ' }, { x: 412, label: 'OVĚŘENÍ' }, { x: 598, label: 'VÝSTUP' }].map((node, index) => <g className={`capability-graph-node${index === activeCapability % 4 ? ' is-active' : ''}`} key={node.label}><circle cx={node.x} cy="60" r="9" /><text x={node.x} y="94" textAnchor="middle">{node.label}</text></g>)}
                </svg>
                <div className="capability-keyword-viewport" aria-hidden="true">
                  <div className="capability-keyword-rail" style={{ transform: `translate3d(-${activeCapability * 12}%, 0, 0)` }}>
