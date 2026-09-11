@@ -10,7 +10,7 @@
       body { margin: 0; color: var(--text); background: radial-gradient(circle at 85% 0%, rgb(106 174 173 / 13%), transparent 35rem), var(--bg); font: 1rem/1.65 system-ui, sans-serif; }
       main { width: min(820px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 64px; }
       article { padding: clamp(24px, 5vw, 52px); background: linear-gradient(145deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 4%)); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 25px 80px rgb(0 0 0 / 38%); }
-      h1 { margin: 0 0 34px; font-size: clamp(2rem, 6vw, 4rem); line-height: 1; letter-spacing: -.05em; }
+      h1 { margin: 0 0 34px; font-size: clamp(2rem, 6vw, 5rem); line-height: 1; letter-spacing: -.05em; }
       h2 { margin: 32px 0 10px; color: var(--blue); font-size: 1.25rem; }
       p { margin: 10px 0; color: var(--secondary); }
       strong { color: var(--text); }
@@ -29,20 +29,19 @@
         <p>Správcem osobních údajů je <strong>Bucifálek.cz s.r.o., IČO 08771677, se sídlem Cihelní 668/1, Nové Město, 735 06 Karviná</strong>.</p>
         <p>Dotazy ke zpracování osobních údajů nebo žádosti týkající se vašich práv posílejte na <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a>.</p>
 
-        <h2>Údaje z kontaktního formuláře</h2>
-        <p>Formulář může obsahovat:</p>
-        <ul><li>text vašeho požadavku,</li><li>e-mailovou adresu,</li><li>volitelné telefonní číslo,</li><li>volitelné doplňující informace.</li></ul>
-        <p>Údaje používáme k vyřízení poptávky, přípravě odpovědi a případné navazující komunikaci týkající se stejné poptávky. Povinné potvrzení ve formuláři znamená seznámení s těmito informacemi; nejde samo o sobě o souhlas, kterým by bylo podmíněno vyřízení poptávky.</p>
+        <h2>Kontakt e-mailem (web neobsahuje formulář)</h2>
+        <p>Na webu není žádný kontaktní formulář a web sám nic neodesílá. Primární kontakt je statický odkaz, který otevře váš e-mailový klient s předvyplněným příjemcem, pevným předmětem a českou šablonou otázek.</p>
+        <p>Obsah e-mailu, který nám sami pošlete, používáme k vyřízení poptávky, přípravě odpovědi a případné navazující komunikaci týkající se stejné poptávky.</p>
 
         <h2>Účel a právní základ</h2>
         <p>Účelem zpracování je reagovat na vaši poptávku, připravit odpověď a případně pokračovat v komunikaci týkající se stejné poptávky.</p>
         <p><strong>Právní základ — čl. 6 odst. 1 písm. b) GDPR:</strong> provedení opatření před případným uzavřením smlouvy na žádost subjektu údajů. Marketing ani jiný nepovinný účel není podmínkou vyřízení poptávky; takový účel by vyžadoval samostatné, dobrovolné a odvolatelné právní oprávnění.</p>
 
         <h2>Technické zpracování a ochrana proti zneužití</h2>
-        <p>Server může zpracovat IP adresu připojení za účelem omezení opakovaných a zneužívajících požadavků. Lead adapter používá desetiminutové rate-limit okno a ve stavovém souboru ukládá hash IP adresy a počitadlo. Expirované stavy odstraňuje při následném provozu; lead payload se v adapteru nepersistuje jako databázový záznam.</p>
+        <p>Server může zpracovat IP adresu připojení za účelem omezení opakovaných a zneužívajících požadavků. Analytický rate limiter používá desetiminutové okno a ve stavovém souboru ukládá pouze hash IP adresy a počitadlo; poptávkový lead adapter byl odstraněn a webový formulář neexistuje.</p>
 
         <h2>Předání, hosting a e-mail</h2>
-        <p>Po úspěšném zpracování je poptávka předána na kontaktní schránku <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a> prostřednictvím autentizovaného SMTP se zabezpečením STARTTLS. Přihlašovací údaje k e-mailové službě zůstávají pouze na serveru a nejsou předávány do prohlížeče.</p>
+        <p>Kliknutím na kontakt se pouze otevře váš e-mailový klient; aplikace sama e-mail neodesílá ani nepotvrzuje jeho doručení. Provozní e-maily analytického dashboardu (jednorázové přístupové odkazy pro vlastníka) jsou samostatný interní tok a nejsou veřejnou kontaktní cestou.</p>
 
         <h2>Doba uchování a mazání</h2>
         <p>Poptávku a navazující komunikaci uchováváme pouze po dobu nezbytnou k vyřízení požadavku a po dobu potřebnou k doložení a ochraně právních nároků. Po odpadnutí těchto účelů údaje odstraníme, nevyžaduje-li jejich další uchování právní povinnost.</p>
@@ -52,7 +51,7 @@
         <p>Žádost pošlete na <a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a> a popište, čeho se týká, abychom ji mohli bezpečně vyhodnotit. Před vyřízením můžeme přiměřeně ověřit totožnost žadatele.</p>
         <p>Pokud se domníváte, že zpracování osobních údajů není v pořádku, máte právo podat stížnost u Úřadu pro ochranu osobních údajů.</p>
 
-        <p class="version">Poslední aktualizace: 27. srpna 2026.</p>
+        <p class="version">Poslední aktualizace: 11. září 2026.</p>
       </article>
     </main>
   </body>
