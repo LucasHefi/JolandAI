@@ -1,7 +1,7 @@
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { LeadPayload, LeadSubmissionError, submitLead } from './leadApi';
+import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { trackPublicEvent } from './analyticsClient';
 
-type Step = 'idle' | 'details' | 'submitting' | 'sent' | 'unavailable' | 'error';
+const CONTACT_MAILTO_HREF = `mailto:l.hefner@mediamaker.cz?subject=${encodeURIComponent('JolandAI / první konzultace')}&body=${encodeURIComponent('Dobrý den,\n\nRád/a bych s vámi probral/a:\n- Co potřebujete zlepšit?\n- Jaký výsledek očekáváte?\n- Jaký je kontext a termín?\n\nDěkuji.')}`;
 
 type NarrativeStage = {
   title: string;
@@ -135,10 +135,6 @@ const capabilityCards: readonly Capability[] = [
   },
 ] as const;
 
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
 type RoadmapSceneState = {
   activeStage: number;
   progress: number;
@@ -194,27 +190,22 @@ export function deriveRoadmapSceneState(
 }
 
 export default function App() {
-  const [step, setStep] = useState<Step>('idle');
-  const [request, setRequest] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [details, setDetails] = useState('');
-  const [website, setWebsite] = useState('');
-  const [privacyNoticeAcknowledged, setPrivacyNoticeAcknowledged] = useState(false);
-  const [message, setMessage] = useState('');
   const [contactOpen, setContactOpen] = useState(false);
-  const emailInputRef = useRef<HTMLInputElement>(null);
   const contactTriggerRef = useRef<HTMLButtonElement>(null);
   const contactPanelRef = useRef<HTMLElement>(null);
   const contactWasOpenRef = useRef(false);
   const stageRefs = useRef<(HTMLLIElement | null)[]>([]);
   const milestoneRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const timelineRef = useRef<HTMLElement>(null);
-  const capabilityRef = useRef<HTMLElement>(null);
+  const capabilitySliderRef = useRef<HTMLDivElement>(null);
   const particleRefs = useRef<(SVGPolygonElement | null)[]>([]);
   const pageShellRef = useRef<HTMLElement>(null);
   const [activeStage, setActiveStage] = useState(4);
   const [activeCapability, setActiveCapability] = useState(0);
+
+  useEffect(() => {
+    trackPublicEvent('page_loaded', { once: true });
+  }, []);
 
   function selectRoadmapStage(index: number) {
     const boundedIndex = Math.max(0, Math.min(index, narrativeStages.length - 1));
@@ -285,12 +276,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (step === 'details') emailInputRef.current?.focus();
-  }, [step]);
-
-  useEffect(() => {
-    const capabilityScene = capabilityRef.current;
+    const capabilityScene = capabilitySliderRef.current;
     if (!capabilityScene) return;
+    const sticky = capabilityScene.querySelector<HTMLElement>('.capability-story-sticky');
+    const stage = capabilityScene.querySelector<HTMLElement>('.capability-story-stage');
+    const cards = [...capabilityScene.querySelectorAll<HTMLElement>('.capability-story-card')];
+
+    const updateCapabilityLayout = () => {
+      if (!sticky || !stage) return;
+      const stickyStyle = getComputedStyle(sticky);
+      const stageStyle = getComputedStyle(stage);
+      const contentHeight = Math.max(0, ...cards.map((card) => card.offsetHeight))
+        + (parseFloat(stageStyle.paddingTop) || 0)
+        + (parseFloat(stickyStyle.paddingTop) || 0)
+        + (parseFloat(stickyStyle.paddingBottom) || 0);
+      capabilityScene.dataset.layout = contentHeight > window.innerHeight ? 'stacked' : 'pinned';
+      updateCapabilityScene();
+    };
 
     const updateCapabilityScene = () => {
       const bounds = capabilityScene.getBoundingClientRect();
@@ -301,11 +303,14 @@ export default function App() {
       setActiveCapability((current) => current === nextCapability ? current : nextCapability);
     };
     window.addEventListener('scroll', updateCapabilityScene, { passive: true });
-    window.addEventListener('resize', updateCapabilityScene);
-    updateCapabilityScene();
+    window.addEventListener('resize', updateCapabilityLayout);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateCapabilityLayout);
+    cards.forEach((card) => resizeObserver?.observe(card));
+    updateCapabilityLayout();
     return () => {
       window.removeEventListener('scroll', updateCapabilityScene);
-      window.removeEventListener('resize', updateCapabilityScene);
+      window.removeEventListener('resize', updateCapabilityLayout);
+      resizeObserver?.disconnect();
     };
   }, []);
 
@@ -500,96 +505,36 @@ export default function App() {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [contactOpen]);
 
-  function continueToContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!request.trim()) {
-      setMessage('Napište prosím, s čím vám můžeme pomoci.');
-      return;
-    }
-    setMessage('');
-    setStep('details');
-  }
-
-  async function sendLead(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email.trim()) {
-      setMessage('Doplňte e-mail a potvrďte seznámení s informacemi o zpracování osobních údajů.');
-      return;
-    }
-    if (!isValidEmail(email)) {
-      setMessage('Zadejte prosím platný e-mail, například vas@email.cz.');
-      return;
-    }
-    if (!privacyNoticeAcknowledged) {
-      setMessage('Doplňte e-mail a potvrďte seznámení s informacemi o zpracování osobních údajů.');
-      return;
-    }
-    const payload: LeadPayload = { request, email: email.trim(), privacy_notice_acknowledged: true };
-    if (phone.trim()) payload.phone = phone.trim();
-    if (details.trim()) payload.details = details.trim();
-    if (website.trim()) payload.website = website;
-    setStep('submitting');
-    setMessage('');
-    try {
-      await submitLead(payload);
-      setStep('sent');
-    } catch (error) {
-      const code = error instanceof LeadSubmissionError ? error.code : 'unavailable';
-      setStep(code === 'invalid_request' || code === 'malformed' ? 'error' : 'unavailable');
-      if (code === 'rate_limited') {
-        setMessage('Odeslali jste více požadavků v krátkém čase. Počkejte prosím deset minut a zkuste to znovu. Vaše údaje zůstaly ve formuláři.');
-      } else if (code === 'invalid_request') {
-        setMessage('Některý údaj je příliš dlouhý nebo neplatný. Zkontrolujte formulář a zkuste to znovu.');
-      } else if (code === 'timeout') {
-        setMessage('Server neodpověděl včas. Odeslání nelze potvrdit; před dalším pokusem prosím chvíli počkejte. Vaše údaje zůstaly ve formuláři.');
-      } else if (code === 'malformed') {
-        setMessage('Server vrátil neplatnou odpověď. Odeslání nelze potvrdit a vaše údaje zůstaly ve formuláři.');
-      } else {
-        setMessage('Odeslání se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Vaše údaje zůstaly ve formuláři.');
-      }
-    }
-  }
-
-  const contactStep = step !== 'idle' && step !== 'sent';
   const storyStage = narrativeStages[Math.max(0, Math.min(activeStage, narrativeStages.length - 1))];
 
   return (
     <main ref={pageShellRef} className="page-shell">
       <div className="ambient-backdrop" aria-hidden="true"><span className="ambient-ribbon ambient-ribbon-one" /><span className="ambient-ribbon ambient-ribbon-two" /><span className="ambient-ribbon ambient-ribbon-three" /><span className="ambient-spark ambient-spark-one" /><span className="ambient-spark ambient-spark-two" /><span className="ambient-spark ambient-spark-three" /></div>
-      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="./">Joland<span>AI</span></a><span className="nav-note">AI pracuje. Lidé vedou.</span><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
+      <nav className="topbar" aria-label="Hlavní navigace"><a className="brand" href="./">Joland<span>AI</span></a><div className="contact-menu"><button ref={contactTriggerRef} className="contact-trigger" type="button" aria-expanded={contactOpen} aria-controls="public-contact-panel" onClick={() => setContactOpen((open) => !open)}>Kontakt</button><section ref={contactPanelRef} className="contact-panel" id="public-contact-panel" aria-labelledby="contact-panel-title" hidden={!contactOpen}><p className="eyebrow">KONTAKT</p><h2 id="contact-panel-title">Promluvme si o dalším kroku.</h2><p>Bucifálek.cz s.r.o.</p><address>Cihelní 668/1, Nové Město<br />735 06 Karviná</address><div className="contact-links"><a href="tel:+420725746767">+420 725 746 767</a><a href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a><a href="https://bucifalek.cz">bucifalek.cz</a></div><p className="company-id">IČO 08771677 · DIČ CZ08771677</p></section></div></nav>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy"><p className="eyebrow">AUTOMATIZACE S DOHLEDEM</p><h1 id="hero-title">Lidé rozhodují.<br /><em>AI zrychluje.</em></h1><p className="intro">Proměníme opakující se práci v chytrý systém. Umělá inteligence zpracovává požadavky, zatímco vaši lidé drží směr, schvalují rozhodnutí a nesou odpovědnost.</p><div className="signals"><span>01 / Jasnější procesy</span><span>02 / Lidská kontrola</span></div></div>
-        <div className="form-card"><div className="card-top"><span className="status-dot" /> <span>ZAČNĚME KONKRÉTNĚ</span><span className="step-label">{contactStep ? '02 / 02' : '01 / 02'}</span></div>
-          {step === 'sent' ? <div className="result"><p className="eyebrow">PŘIJATO</p><h2>Děkujeme za důvěru.</h2><p>Požadavek jsme přijali. Ozveme se, jakmile bude odpověď potvrzena.</p></div> : <form onSubmit={step === 'idle' ? continueToContact : sendLead} noValidate>
-             {step === 'idle' ? <><label htmlFor="request">Co potřebujete posunout?</label><textarea id="request" maxLength={5000} value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Například: Chci automatizovat zpracování poptávek…" aria-describedby="request-help request-error" aria-invalid={Boolean(message)} /><span id="request-help" className="help">Stačí pár vět. Společně najdeme první krok.</span><button type="submit" disabled={!request.trim()} aria-disabled={!request.trim()}>Pokračovat <span aria-hidden="true">↗</span></button></> : <><label htmlFor="email">Kam vám můžeme napsat?</label><input ref={emailInputRef} id="email" type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vas@email.cz" aria-describedby="contact-help contact-error" aria-invalid={Boolean(message)} /><label htmlFor="phone">Telefon <small>VOLITELNÉ</small></label><input id="phone" type="tel" maxLength={50} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+420 000 000 000" /><label htmlFor="details">Ještě něco důležitého? <small>VOLITELNÉ</small></label><textarea id="details" maxLength={5000} value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Kontext, termín nebo otázka…" /><div className="honeypot" aria-hidden="true"><label htmlFor="website">Webová stránka</label><input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></div><label className="privacy-notice" htmlFor="privacy-notice-acknowledged"><input id="privacy-notice-acknowledged" type="checkbox" required checked={privacyNoticeAcknowledged} onChange={(event) => setPrivacyNoticeAcknowledged(event.target.checked)} /> <span>Seznámil/a jsem se s informacemi o zpracování osobních údajů.</span></label><span id="contact-help" className="help privacy-notice-help"><a href="./ochrana-osobnich-udaju/">Přečíst informace o zpracování osobních údajů</a>.</span><button type="submit" disabled={step === 'submitting'}>{step === 'submitting' ? 'Odesíláme…' : 'Odeslat požadavek'} <span aria-hidden="true">↗</span></button></>}
-            {message && <p id={step === 'idle' ? 'request-error' : 'contact-error'} className="form-message" role="alert">{message}</p>}
-          </form>}
-          {contactStep && <button className="back-button" type="button" onClick={() => { setStep('idle'); setMessage(''); }}>← Zpět k popisu</button>}
-       </div>
+        <div className="form-card contact-cta-card" id="contact-cta">
+          <p className="eyebrow">KONTAKT</p>
+          <h2>Co chcete automatizovat?</h2>
+          <p className="cta-copy">Napište nám, co vám bere čas.</p>
+          <a className="primary-cta" data-contact-mailto aria-describedby="cta-hint" href={CONTACT_MAILTO_HREF} onClick={() => trackPublicEvent('contact_mailto_clicked', { once: true })}>Napsat e-mail <span aria-hidden="true">↗</span></a>
+          <p className="cta-hint" id="cta-hint">Připravené otázky ve vašem e-mailovém klientu.</p>
+          <div className="cta-details">
+            <a className="fallback-email" href="mailto:l.hefner@mediamaker.cz">l.hefner@mediamaker.cz</a>
+            <a href="./ochrana-osobnich-udaju/">Ochrana osobních údajů</a>
+          </div>
+        </div>
        </section>
-       <section ref={capabilityRef} className="capability-showcase capability-scroll-story" aria-labelledby="capability-title">
-         <div className="capability-story-sticky">
-           <div className="capability-header">
-             <div className="capability-intro">
-               <p className="eyebrow">CO JOLANDA UMÍ</p>
-               <h2 id="capability-title">Jeden systém.<br /><em>Celý pracovní tok.</em></h2>
-               <p>Jolanda je praktická ukázka AI systému, který spojuje práci s dokumenty, videem, daty, znalostmi i kódem. Nejde o seznam funkcí — jde o výstup, který má v práci skutečně pokračovat.</p>
-             </div>
-             <div className="capability-signal" aria-label="Princip fungování Jolandy">
-               <span className="capability-signal-dot" aria-hidden="true" />
-               <div><strong>JOLANDA / UKÁZKA V PROVOZU</strong><span>zadání · zpracování · ověření</span></div>
-               <span className="capability-signal-index">01—08</span>
-             </div>
-           </div>
-           <div className="capability-story-layout">
-             <div className="capability-story-lead">
-               <p className="eyebrow">KONKRÉTNÍ USE CASE</p>
-               <p className="capability-story-count" aria-live="polite">{capabilityCards[activeCapability].number} / 08</p>
-               <p>Posuňte stránku. Každý krok ukáže jinou situaci, ve které se dá opakující práce proměnit v ověřitelný výstup.</p>
-               <div className="capability-story-flow" aria-label="Průběh práce Jolandy">
-                 <span>ZADÁNÍ</span><i aria-hidden="true" /> <span>ZPRACOVÁNÍ</span><i aria-hidden="true" /> <span>OVĚŘENÍ</span><i aria-hidden="true" /> <span>VÝSTUP</span>
-               </div>
-             </div>
+        <section className="capability-showcase capability-scroll-story" aria-label="Co Jolanda umí">
+          <div className="capability-header">
+            <div className="capability-intro">
+              <p className="eyebrow">CO JOLANDA UMÍ</p>
+              <p>Jolanda je praktická ukázka AI systému, který spojuje práci s dokumenty, videem, daty, znalostmi i kódem. Nejde o seznam funkcí — jde o výstup, který má v práci skutečně pokračovat.</p>
+            </div>
+          </div>
+          <div ref={capabilitySliderRef} className="capability-slider-wrapper">
+            <div className="capability-story-sticky">
+              <div className="capability-story-layout">
              <div className="capability-story-stage">
                <svg className="capability-graph" aria-hidden="true" focusable="false" viewBox="0 0 640 120" preserveAspectRatio="xMidYMid meet">
                  <path className="capability-graph-line" d="M42 60 H598" />
@@ -610,10 +555,11 @@ export default function App() {
                  </article>)}
                </div>
              </div>
-           </div>
-           <div className="capability-footer"><p>Každé zadání může začít jednou větou. Zbytek se dá rozdělit na kroky, ověřit a přizpůsobit vašemu způsobu práce.</p><a className="capability-link" href="#request">Najít vlastní use case <span aria-hidden="true">↗</span></a></div>
-         </div>
-       </section>
+              </div>
+            </div>
+          </div>
+          <div className="capability-footer"><p>Každé zadání může začít jednou větou. Zbytek se dá rozdělit na kroky, ověřit a přizpůsobit vašemu způsobu práce.</p><a className="capability-link" href="#contact-cta">Najít vlastní use case <span aria-hidden="true">↗</span></a></div>
+        </section>
        <section ref={timelineRef} className="timeline roadmap-scene" data-story-stage={Math.max(0, activeStage)} aria-labelledby="timeline-title">
            <div className="roadmap-ambient" aria-hidden="true" />
            <div className="timeline-heading timeline-spotlight roadmap-foreground"><p className="eyebrow">VÝVOJ ZPŮSOBU PRÁCE</p><h2 id="timeline-title">Od asistence k Dark Factory.</h2><p>AI postupně přechází od asistence přes práci v kódu k autonomním workflow. Člověk zůstává ve smyčce, dokud systém neprokáže, že může bezpečně běžet sám.</p><p className="timeline-current-level"><span className="timeline-current-level-label">DNES / SOUČASNÁ ÚROVEŇ</span>Human in the loop: člověk schvaluje rizikové kroky, řeší výjimky a nese odpovědnost.</p><p className="timeline-active-count" aria-live="polite">AKTIVNÍ STUPEŇ {String(activeStage + 1).padStart(2, '0')} / 07</p><p className="timeline-story-readout" aria-live="polite"><span>AKTUÁLNÍ KAPITOLA · {storyStage.marker || 'TECHNOLOGIE'}</span><strong>{storyStage.title}</strong><em>{storyStage.description}</em></p></div>

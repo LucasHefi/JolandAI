@@ -6,7 +6,7 @@
   "scripts": {
     "test": "pnpm run test:frontend && pnpm run test:php",
     "test:frontend": "vitest run",
-    "test:php": "php tests/php/lead_test.php",
+    "test:php": "php tests/php/analytics_test.php",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "build:apache": "vite build --mode apache && node scripts/prepare-apache.mjs && node scripts/verify-apache-artifact.mjs"

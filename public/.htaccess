@@ -1,7 +1,13 @@
 Options -MultiViews
 RewriteEngine On
-RewriteCond %{REQUEST_METHOD} POST
-RewriteRule ^api/lead/?$ api/lead.php [END]
+RewriteRule ^api/analytics/collect/?$ api/analytics.php?action=collect [END,QSA]
+RewriteRule ^api/analytics/auth/request/?$ api/analytics.php?action=auth_request [END,QSA]
+RewriteRule ^api/analytics/auth/verify/?$ api/analytics.php?action=auth_verify [END,QSA]
+RewriteRule ^api/analytics/auth/logout/?$ api/analytics.php?action=auth_logout [END,QSA]
+RewriteRule ^api/analytics/summary/?$ api/analytics.php?action=summary [END,QSA]
+RewriteRule ^api/analytics/timeseries/?$ api/analytics.php?action=timeseries [END,QSA]
+RewriteRule ^api/analytics/recommendations/?$ api/analytics.php?action=recommendations [END,QSA]
+RewriteRule ^api/analytics/health/?$ api/analytics.php?action=health [END,QSA]
 
 <IfModule mod_headers.c>
   Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'"

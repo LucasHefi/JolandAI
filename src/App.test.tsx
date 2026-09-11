@@ -3,15 +3,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App, { deriveRoadmapSceneState } from './App';
-import { LeadSubmissionError, submitLead } from './leadApi';
-
-vi.mock('./leadApi', async () => {
-  const actual = await vi.importActual<typeof import('./leadApi')>('./leadApi');
-  return { ...actual, submitLead: vi.fn() };
-});
-
-const mockedSubmitLead = vi.mocked(submitLead);
-
 describe('landing request flow', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -20,7 +11,6 @@ describe('landing request flow', () => {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
-    mockedSubmitLead.mockReset();
     vi.spyOn(HTMLInputElement.prototype, 'focus');
     flushSync(() => root.render(<App />));
   });
@@ -50,11 +40,13 @@ describe('landing request flow', () => {
     flushSync(() => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
   }
 
-  it('blocks an empty request with an actionable alert', () => {
-    submit();
-    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Napište prosím');
-    expect(container.querySelector('#request')).not.toBeNull();
+  it('renders one fixed accessible mailto CTA and no public lead form', () => {
+    const cta = container.querySelector<HTMLAnchorElement>('a[data-contact-mailto]');
+    expect(cta?.textContent).toContain('Napsat e-mail');
+    expect(cta?.getAttribute('href')).toBe('mailto:l.hefner@mediamaker.cz?subject=JolandAI%20%2F%20prvn%C3%AD%20konzultace&body=Dobr%C3%BD%20den%2C%0A%0AR%C3%A1d%2Fa%20bych%20s%20v%C3%A1mi%20probral%2Fa%3A%0A-%20Co%20pot%C5%99ebujete%20zlep%C5%A1it%3F%0A-%20Jak%C3%BD%20v%C3%BDsledek%20o%C4%8Dek%C3%A1v%C3%A1te%3F%0A-%20Jak%C3%BD%20je%20kontext%20a%20term%C3%ADn%3F%0A%0AD%C4%9Bkuji.');
+    expect(container.querySelector('form')).toBeNull();
+    expect(container.querySelector('#request')).toBeNull();
+    expect(container.textContent).not.toContain('Požadavek jsme přijali');
   });
 
   it('opens the public contact panel and returns focus after Escape', () => {
@@ -82,52 +74,14 @@ describe('landing request flow', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('opens the contact step and deterministically focuses email for a valid request', () => {
-    input('request', 'Automatizace poptávek');
-    submit();
-    expect(container.querySelector('#email')).not.toBeNull();
-    expect(container.querySelector('label[for="email"]')?.textContent).toContain('napsat');
-    expect(HTMLInputElement.prototype.focus).toHaveBeenCalled();
-  });
-
-  it('shows the exact privacy-notice acknowledgement and sends the allowlisted fields with the honeypot', async () => {
-    mockedSubmitLead.mockResolvedValueOnce({ status: 'sent' });
-    input('request', 'Automatizace poptávek');
-    submit();
-    input('email', 'a@b.cz');
-    input('phone', '+420 123 456 789');
-    input('details', 'Důležitý kontext');
-    input('website', 'bot.example.test');
-    const checkbox = container.querySelector<HTMLInputElement>('#privacy-notice-acknowledged');
-    if (!checkbox) throw new Error('Missing privacy acknowledgement');
-    expect(checkbox.required).toBe(true);
-    expect(checkbox.parentElement?.textContent?.trim()).toBe('Seznámil/a jsem se s informacemi o zpracování osobních údajů.');
-    expect(container.querySelector('label[for="privacy-notice-acknowledged"]')).toBe(checkbox.parentElement);
-    expect(container.querySelector('a[href="./ochrana-osobnich-udaju/"]')?.textContent).toBe('Přečíst informace o zpracování osobních údajů');
-    expect(container.querySelector('.privacy-notice-help')?.textContent?.trim()).toBe('Přečíst informace o zpracování osobních údajů.');
-    expect(container.querySelector<HTMLInputElement>('#website')?.tabIndex).toBe(-1);
-    expect(container.querySelector('.honeypot')?.getAttribute('aria-hidden')).toBe('true');
-    flushSync(() => checkbox.click());
-    submit();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(mockedSubmitLead).toHaveBeenCalledWith({
-      request: 'Automatizace poptávek',
-      email: 'a@b.cz',
-      phone: '+420 123 456 789',
-      details: 'Důležitý kontext',
-      website: 'bot.example.test',
-      privacy_notice_acknowledged: true,
-    });
-  });
-
-  it('mirrors backend field limits in native controls', () => {
-    const requestField = container.querySelector<HTMLTextAreaElement>('#request');
-    expect(requestField?.maxLength).toBe(5000);
-    input('request', 'Automatizace');
-    submit();
-    expect(container.querySelector<HTMLInputElement>('#email')?.maxLength).toBe(254);
-    expect(container.querySelector<HTMLInputElement>('#phone')?.maxLength).toBe(50);
-    expect(container.querySelector<HTMLTextAreaElement>('#details')?.maxLength).toBe(5000);
+  it('keeps the fallback address and privacy link visible', () => {
+    const card = container.querySelector('#contact-cta');
+    expect(card?.querySelector('a[href="mailto:l.hefner@mediamaker.cz"]')).not.toBeNull();
+    expect(card?.querySelector('a[href="./ochrana-osobnich-udaju/"]')).not.toBeNull();
+    const cta = card?.querySelector('a[data-contact-mailto]');
+    const hintId = cta?.getAttribute('aria-describedby');
+    expect(hintId).toBeTruthy();
+    expect(document.getElementById(hintId!)?.textContent).toContain('e-mailovém klientu');
   });
 
   it('renders the interactive seven-stage AI narrative with current and future markers', () => {
@@ -150,7 +104,8 @@ describe('landing request flow', () => {
     if (!showcase) throw new Error('Missing capability showcase');
 
     expect(showcase.classList.contains('capability-scroll-story')).toBe(true);
-    expect(showcase.querySelector('h2')?.textContent).toContain('Celý pracovní tok');
+    expect(showcase.getAttribute('aria-label')).toBe('Co Jolanda umí');
+    expect(showcase.querySelector('h2')).toBeNull();
     expect(showcase.querySelectorAll('.capability-card')).toHaveLength(8);
     expect(showcase.querySelectorAll('.capability-story-card.is-active')).toHaveLength(1);
     expect(showcase.querySelectorAll('.capability-graph-node')).toHaveLength(4);
@@ -160,7 +115,31 @@ describe('landing request flow', () => {
     expect(showcase.textContent).toContain('Z nápadu funkční software');
     expect(showcase.textContent).toContain('Z otázky rozhodovací podklad');
     expect(showcase.textContent).toContain('KONTROLA');
-    expect(showcase.querySelector('.capability-link')?.getAttribute('href')).toBe('#request');
+    expect(showcase.querySelector('.capability-link')?.getAttribute('href')).toBe('#contact-cta');
+  });
+
+  it('starts the capability sequence after the introduction and traverses every card in both directions', () => {
+    const showcase = container.querySelector<HTMLElement>('.capability-showcase');
+    const slider = container.querySelector<HTMLElement>('.capability-slider-wrapper');
+    if (!showcase || !slider) throw new Error('Missing capability slider');
+    const viewportHeight = window.innerHeight;
+    const scrollRange = viewportHeight * 2;
+    let sliderTop = 100;
+    vi.spyOn(showcase, 'getBoundingClientRect').mockReturnValue({ top: -viewportHeight } as DOMRect);
+    vi.spyOn(slider, 'offsetHeight', 'get').mockReturnValue(viewportHeight + scrollRange);
+    vi.spyOn(slider, 'getBoundingClientRect').mockImplementation(() => ({ top: sliderTop } as DOMRect));
+    const activeNumber = () => container.querySelector('.capability-story-card.is-active .capability-card-top span')?.textContent;
+
+    flushSync(() => window.dispatchEvent(new Event('scroll')));
+    expect(activeNumber()).toBe('01');
+    for (const index of [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0]) {
+      sliderTop = -scrollRange * (index + 0.5) / 8;
+      flushSync(() => window.dispatchEvent(new Event('scroll')));
+      expect(activeNumber()).toBe(String(index + 1).padStart(2, '0'));
+    }
+    sliderTop = -scrollRange;
+    flushSync(() => window.dispatchEvent(new Event('scroll')));
+    expect(activeNumber()).toBe('08');
   });
 
   it('keeps the lightweight triangle particle field decorative and stage-aligned', () => {
@@ -542,65 +521,4 @@ describe('landing request flow', () => {
     expect(matchMedia).toHaveBeenCalled();
   });
 
-  it('blocks contact submission when email or privacy information acknowledgement is missing', () => {
-    input('request', 'Automatizace');
-    submit();
-    input('email', 'a@b.cz');
-    submit();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('informacemi o zpracování osobních údajů');
-    expect(container.querySelector('[role="alert"]')?.textContent).not.toContain('souhlas');
-    expect(mockedSubmitLead).not.toHaveBeenCalled();
-  });
-
-  it('blocks a non-empty invalid email before calling submitLead', () => {
-    input('request', 'Automatizace');
-    submit();
-    input('email', 'not-an-email');
-    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (!checkbox) throw new Error('Missing privacy acknowledgement');
-    flushSync(() => checkbox.click());
-    submit();
-    expect(mockedSubmitLead).not.toHaveBeenCalled();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('platný e-mail');
-  });
-
-  it.each([
-    ['network failure', new LeadSubmissionError('unavailable')],
-    ['malformed response', new LeadSubmissionError('malformed')],
-  ])('preserves input and reports honest state after %s', async (_name, failure) => {
-    mockedSubmitLead.mockRejectedValueOnce(failure);
-    input('request', 'Důležitý požadavek');
-    submit();
-    input('email', 'a@b.cz');
-    flushSync(() => {
-      const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-      if (!checkbox) throw new Error('Missing privacy acknowledgement');
-      checkbox.click();
-    });
-    submit();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(container.querySelector('#request')).toBeNull();
-    expect(container.querySelector<HTMLInputElement>('#email')?.value).toBe('a@b.cz');
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/nepodařilo potvrdit|nelze potvrdit/);
-    expect(container.textContent).not.toContain('Děkujeme za důvěru.');
-  });
-
-  it.each([
-    ['rate_limited', 'deset minut'],
-    ['invalid_request', 'příliš dlouhý nebo neplatný'],
-    ['timeout', 'neodpověděl včas'],
-    ['malformed', 'neplatnou odpověď'],
-  ] as const)('shows an actionable message for %s', async (code, expectedMessage) => {
-    mockedSubmitLead.mockRejectedValueOnce(new LeadSubmissionError(code));
-    input('request', 'Důležitý požadavek');
-    submit();
-    input('email', 'a@b.cz');
-    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (!checkbox) throw new Error('Missing privacy acknowledgement');
-    flushSync(() => checkbox.click());
-    submit();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(expectedMessage);
-    expect(container.querySelector<HTMLInputElement>('#email')?.value).toBe('a@b.cz');
-  });
 });

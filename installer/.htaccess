@@ -1,0 +1,10 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^\.installer-key(?:\.example)?$ - [F,END]
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+</IfModule>

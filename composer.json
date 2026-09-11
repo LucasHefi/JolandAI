@@ -1,6 +1,6 @@
 {
-  "name": "jolandai/lead-adapter",
-  "description": "Private lead intake adapter for JolandAI.",
+  "name": "jolandai/analytics-runtime",
+  "description": "Private analytics runtime for JolandAI. Public contact is a static mailto handoff; no public lead intake.",
   "license": "proprietary",
   "type": "project",
   "require": {
@@ -8,6 +8,6 @@
     "phpmailer/phpmailer": "^6.9"
   },
   "autoload": {
-    "files": ["api/src/Lead.php"]
+    "files": ["api/src/RateLimit.php"]
   }
 }
